@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Product extends Model
 {
@@ -58,6 +59,14 @@ class Product extends Model
             ->withPivot('sort_order')
             ->withTimestamps()
             ->orderByPivot('sort_order');
+    }
+
+    /**
+     * Dynamic product features relationship.
+     */
+    public function features(): HasMany
+    {
+        return $this->hasMany(ProductFeature::class)->orderBy('sort_order')->orderBy('id');
     }
 
     /**
@@ -129,5 +138,21 @@ class Product extends Model
     public function scopeByCategory(Builder $query, int $categoryId): Builder
     {
         return $query->where('category_id', $categoryId);
+    }
+
+    /**
+     * Get the WhatsApp inquiry URL for this product.
+     */
+    public function getWhatsappUrlAttribute(): ?string
+    {
+        return app(\App\Services\WhatsAppService::class)->productInquiryUrl($this);
+    }
+
+    /**
+     * Generate localized WhatsApp inquiry URL for this product.
+     */
+    public function whatsAppUrl(?string $locale = null): ?string
+    {
+        return app(\App\Services\WhatsAppService::class)->productInquiryUrl($this, $locale);
     }
 }

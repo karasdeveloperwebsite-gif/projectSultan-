@@ -3,6 +3,7 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Models\Concerns\HasMedia;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -15,7 +16,7 @@ use Illuminate\Notifications\Notifiable;
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable;
+    use HasFactory, Notifiable, HasMedia;
 
     /**
      * Get the attributes that should be cast.
@@ -36,5 +37,13 @@ class User extends Authenticatable
     public function isAdmin(): bool
     {
         return $this->role === 'admin';
+    }
+
+    /**
+     * Avatar URL accessor with fallback.
+     */
+    public function getAvatarUrlAttribute(): string
+    {
+        return $this->primaryImage?->url ?? $this->media->first()?->url ?? asset('images/placeholder-avatar.webp');
     }
 }

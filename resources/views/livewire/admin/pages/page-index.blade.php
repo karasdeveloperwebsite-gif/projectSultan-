@@ -1,24 +1,36 @@
 <div>
+    <!-- Breadcrumbs -->
+    <nav class="text-xs text-gray-500 mb-3 flex items-center space-x-1.5 rtl:space-x-reverse">
+        <a href="{{ route('admin.dashboard') }}" class="hover:text-gray-800 transition">{{ __('admin.dashboard') }}</a>
+        <span>/</span>
+        <span class="text-gray-800 font-medium">{{ __('admin.pages') }}</span>
+    </nav>
+
+    <!-- Top Action Bar -->
     <div class="flex items-center justify-between mb-6">
         <div>
-            <h2 class="text-base font-semibold text-gray-900">Custom & Informational Pages</h2>
-            <p class="text-xs text-gray-500">Manage About Us, Size Guides, Policies, and other dynamic content pages.</p>
+            <h2 class="text-base font-semibold text-gray-900">{{ __('admin.pages') }}</h2>
+            <p class="text-xs text-gray-500">{{ __('admin.create_page_desc') }}</p>
         </div>
-        <button wire:click="openCreateModal"
-                class="px-4 py-2 bg-slate-900 text-white rounded-md text-sm font-medium hover:bg-slate-800 transition">
-            + Add Page
-        </button>
+
+        <div>
+            <a href="{{ route('admin.pages.create') }}"
+               class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-md shadow-xs transition inline-flex items-center gap-1.5">
+                <span>{{ __('admin.add_page') }}</span>
+            </a>
+        </div>
     </div>
 
-    <div class="bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden">
+    <!-- Pages Table -->
+    <div class="bg-white rounded-lg border border-gray-200 shadow-xs overflow-hidden">
         <table class="min-w-full divide-y divide-gray-200 text-sm">
             <thead class="bg-gray-50 text-xs font-semibold text-gray-500 uppercase tracking-wider text-left rtl:text-right">
                 <tr>
-                    <th class="px-4 py-3">Page Title (EN)</th>
-                    <th class="px-4 py-3">Page Title (AR)</th>
-                    <th class="px-4 py-3">Slug (EN / AR)</th>
-                    <th class="px-4 py-3 text-center">Status</th>
-                    <th class="px-4 py-3 text-right rtl:text-left">Actions</th>
+                    <th class="px-4 py-3">{{ __('admin.title_en') }}</th>
+                    <th class="px-4 py-3">{{ __('admin.title_ar') }}</th>
+                    <th class="px-4 py-3">{{ __('admin.slug_en') }}</th>
+                    <th class="px-4 py-3 text-center">{{ __('admin.status') }}</th>
+                    <th class="px-4 py-3 text-right rtl:text-left">{{ __('admin.actions') }}</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-gray-200">
@@ -27,107 +39,32 @@
                         <td class="px-4 py-3 font-medium text-gray-900">
                             {{ $page->title_en }}
                         </td>
-                        <td class="px-4 py-3 text-gray-700">
+                        <td class="px-4 py-3 font-medium text-gray-800">
                             {{ $page->title_ar }}
                         </td>
                         <td class="px-4 py-3 font-mono text-xs text-gray-500">
-                            <div>/{{ $page->slug_en }}</div>
-                            <div class="text-[11px] text-gray-400">/{{ $page->slug_ar }}</div>
+                            /pages/{{ $page->slug_en }}
                         </td>
                         <td class="px-4 py-3 text-center">
-                            <span class="text-xs px-2.5 py-0.5 rounded font-semibold {{ $page->status === 'published' ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-100 text-gray-600' }}">
-                                {{ ucfirst($page->status) }}
+                            <span class="text-xs px-2.5 py-0.5 rounded-full font-semibold {{ $page->status === 'published' ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-100 text-gray-700' }}">
+                                {{ $page->status === 'published' ? __('admin.published') : __('admin.draft') }}
                             </span>
                         </td>
                         <td class="px-4 py-3 text-right rtl:text-left space-x-2 rtl:space-x-reverse font-medium">
-                            <button wire:click="openEditModal({{ $page->id }})" class="text-slate-600 hover:text-slate-900">Edit</button>
-                            <button wire:click="deletePage({{ $page->id }})" wire:confirm="Delete this page?" class="text-rose-600 hover:text-rose-900">Delete</button>
+                            <a href="{{ route('admin.pages.edit', $page) }}" class="text-slate-600 hover:text-slate-900">{{ __('admin.edit') }}</a>
+                            <button wire:click="deletePage({{ $page->id }})" wire:confirm="{{ __('admin.delete_page_confirm') }}" class="text-rose-600 hover:text-rose-900">{{ __('admin.delete') }}</button>
                         </td>
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="5" class="px-4 py-8 text-center text-gray-400">No pages found.</td>
+                        <td colspan="5" class="px-4 py-8 text-center text-gray-400">{{ __('admin.no_pages_found') }}</td>
                     </tr>
                 @endforelse
             </tbody>
         </table>
-    </div>
 
-    <!-- Modal -->
-    @if($showModal)
-        <div class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-            <div class="bg-white rounded-lg border border-gray-200 shadow-xl max-w-3xl w-full p-6 max-h-[90vh] overflow-y-auto" @click.outside="$wire.closeModal()">
-                <div class="flex items-center justify-between pb-3 border-b border-gray-200 mb-4">
-                    <h3 class="text-lg font-bold text-gray-900">{{ $isEditing ? 'Edit Page' : 'New Page' }}</h3>
-                    <button wire:click="closeModal" class="text-gray-400 hover:text-gray-600 text-xl font-bold">&times;</button>
-                </div>
-
-                <form wire:submit="save" class="space-y-4">
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div>
-                            <label class="block text-xs font-semibold uppercase text-gray-700">Title (English) *</label>
-                            <input type="text" wire:model.live.debounce.400ms="form.title_en" class="mt-1 block w-full px-3 py-1.5 border rounded-md text-sm">
-                            @error('form.title_en') <span class="text-xs text-rose-600">{{ $message }}</span> @enderror
-                        </div>
-                        <div>
-                            <label class="block text-xs font-semibold uppercase text-gray-700">Title (Arabic) *</label>
-                            <input type="text" wire:model.live.debounce.400ms="form.title_ar" dir="rtl" class="mt-1 block w-full px-3 py-1.5 border rounded-md text-sm">
-                            @error('form.title_ar') <span class="text-xs text-rose-600">{{ $message }}</span> @enderror
-                        </div>
-                    </div>
-
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div>
-                            <label class="block text-xs font-semibold uppercase text-gray-700">Slug (English) *</label>
-                            <input type="text" wire:model="form.slug_en" placeholder="auto-generated" class="mt-1 block w-full px-3 py-1.5 border rounded-md text-sm font-mono">
-                            @error('form.slug_en') <span class="text-xs text-rose-600">{{ $message }}</span> @enderror
-                        </div>
-                        <div>
-                            <label class="block text-xs font-semibold uppercase text-gray-700">Slug (Arabic) *</label>
-                            <input type="text" wire:model="form.slug_ar" placeholder="auto-generated" dir="rtl" class="mt-1 block w-full px-3 py-1.5 border rounded-md text-sm font-mono">
-                            @error('form.slug_ar') <span class="text-xs text-rose-600">{{ $message }}</span> @enderror
-                        </div>
-                    </div>
-
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div>
-                            <label class="block text-xs font-semibold uppercase text-gray-700">Page Content (English)</label>
-                            <textarea wire:model="form.content_en" rows="6" class="mt-1 block w-full px-3 py-2 border rounded-md text-sm font-mono"></textarea>
-                            @error('form.content_en') <span class="text-xs text-rose-600">{{ $message }}</span> @enderror
-                        </div>
-                        <div>
-                            <label class="block text-xs font-semibold uppercase text-gray-700">Page Content (Arabic)</label>
-                            <textarea wire:model="form.content_ar" rows="6" dir="rtl" class="mt-1 block w-full px-3 py-2 border rounded-md text-sm font-mono"></textarea>
-                            @error('form.content_ar') <span class="text-xs text-rose-600">{{ $message }}</span> @enderror
-                        </div>
-                    </div>
-
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div>
-                            <label class="block text-xs font-semibold uppercase text-gray-700">Meta Title (EN)</label>
-                            <input type="text" wire:model="form.meta_title_en" class="mt-1 block w-full px-3 py-1.5 border rounded-md text-sm">
-                            @error('form.meta_title_en') <span class="text-xs text-rose-600">{{ $message }}</span> @enderror
-                        </div>
-                        <div>
-                            <label class="block text-xs font-semibold uppercase text-gray-700">Meta Title (AR)</label>
-                            <input type="text" wire:model="form.meta_title_ar" dir="rtl" class="mt-1 block w-full px-3 py-1.5 border rounded-md text-sm">
-                            @error('form.meta_title_ar') <span class="text-xs text-rose-600">{{ $message }}</span> @enderror
-                        </div>
-                    </div>
-
-                    <div class="flex items-center justify-between pt-2">
-                        <select wire:model="form.status" class="py-1 px-3 border rounded text-sm">
-                            <option value="published">Published</option>
-                            <option value="draft">Draft</option>
-                        </select>
-
-                        <div class="space-x-2">
-                            <button type="button" wire:click="closeModal" class="px-4 py-2 border rounded-md text-sm text-gray-700">Cancel</button>
-                            <button type="submit" class="px-4 py-2 bg-slate-900 text-white rounded-md text-sm font-medium">Save Page</button>
-                        </div>
-                    </div>
-                </form>
-            </div>
+        <div class="p-4 border-t border-gray-200">
+            {{ $pages->links() }}
         </div>
-    @endif
+    </div>
 </div>

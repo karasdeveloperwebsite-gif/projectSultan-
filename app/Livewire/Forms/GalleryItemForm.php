@@ -4,6 +4,7 @@ namespace App\Livewire\Forms;
 
 use App\Models\GalleryItem;
 use App\Services\MediaService;
+use Illuminate\Support\Facades\DB;
 use Livewire\Form;
 
 class GalleryItemForm extends Form
@@ -15,28 +16,45 @@ class GalleryItemForm extends Form
     public ?string $description_ar = '';
     public ?string $description_en = '';
     public bool $is_active = true;
-    public int $sort_order = 0;
+    public $sort_order = 0;
 
     // Media fields
     public string $image_source = 'external'; // 'local' or 'external'
     public $image_file = null;
     public string $image_url = '';
+    public ?string $existing_image_url = null;
+    public ?string $existing_image_source = null;
+    public bool $remove_image = false;
 
     public function setItem(GalleryItem $item): void
     {
         $this->item = $item;
-        $this->title_ar = $item->title_ar;
-        $this->title_en = $item->title_en;
-        $this->description_ar = $item->description_ar;
-        $this->description_en = $item->description_en;
-        $this->is_active = $item->is_active;
-        $this->sort_order = $item->sort_order;
+        $this->title_ar = $item->title_ar ?? '';
+        $this->title_en = $item->title_en ?? '';
+        $this->description_ar = $item->description_ar ?? '';
+        $this->description_en = $item->description_en ?? '';
+        $this->is_active = (bool) $item->is_active;
+        $this->sort_order = (int) $item->sort_order;
 
         $primary = $item->primaryImage;
         if ($primary) {
+            $this->existing_image_url = $primary->url;
+            $this->existing_image_source = $primary->source;
             $this->image_source = $primary->source;
             $this->image_url = $primary->external_url ?? '';
+        } else {
+            $this->existing_image_url = null;
+            $this->existing_image_source = null;
+            $this->image_url = '';
         }
+
+        $this->image_file = null;
+        $this->remove_image = false;
+    }
+
+    public function removeImage(): void
+    {
+        $this->remove_image = true;
     }
 
     public function rules(): array
@@ -54,64 +72,102 @@ class GalleryItemForm extends Form
         ];
     }
 
+    public function validationAttributes(): array
+    {
+        return [
+            'title_en' => __('admin.title_en'),
+            'title_ar' => __('admin.title_ar'),
+            'description_en' => __('admin.description_en'),
+            'description_ar' => __('admin.description_ar'),
+            'is_active' => __('admin.active'),
+            'sort_order' => __('admin.sort_order'),
+            'image_source' => 'image source',
+            'image_file' => 'uploaded image file',
+            'image_url' => 'external image URL',
+        ];
+    }
+
     public function store(): GalleryItem
     {
+        $this->normalizeEmptyValues();
         $this->validate();
 
-        $item = GalleryItem::create([
-            'title_ar' => $this->title_ar,
-            'title_en' => $this->title_en,
-            'description_ar' => $this->description_ar,
-            'description_en' => $this->description_en,
-            'is_active' => $this->is_active,
-            'sort_order' => $this->sort_order,
-        ]);
+        return DB::transaction(function () {
+            $item = GalleryItem::create([
+                'title_ar' => $this->title_ar ?: null,
+                'title_en' => $this->title_en ?: null,
+                'description_ar' => $this->description_ar ?: null,
+                'description_en' => $this->description_en ?: null,
+                'is_active' => (bool) $this->is_active,
+                'sort_order' => (int) $this->sort_order,
+            ]);
 
-        $this->handleMedia($item);
+            $this->handleMedia($item);
 
-        $this->reset();
-        return $item;
+            $this->reset();
+            return $item;
+        });
     }
 
     public function update(): void
     {
+        $this->normalizeEmptyValues();
         $this->validate();
 
-        $this->item->update([
-            'title_ar' => $this->title_ar,
-            'title_en' => $this->title_en,
-            'description_ar' => $this->description_ar,
-            'description_en' => $this->description_en,
-            'is_active' => $this->is_active,
-            'sort_order' => $this->sort_order,
-        ]);
+        DB::transaction(function () {
+            $this->item->update([
+                'title_ar' => $this->title_ar ?: null,
+                'title_en' => $this->title_en ?: null,
+                'description_ar' => $this->description_ar ?: null,
+                'description_en' => $this->description_en ?: null,
+                'is_active' => (bool) $this->is_active,
+                'sort_order' => (int) $this->sort_order,
+            ]);
 
-        $this->handleMedia($this->item);
+            $this->handleMedia($this->item);
 
-        $this->reset();
+            $this->setItem($this->item->fresh('primaryImage'));
+        });
+    }
+
+    protected function normalizeEmptyValues(): void
+    {
+        if ($this->sort_order === '' || $this->sort_order === null) {
+            $this->sort_order = 0;
+        }
     }
 
     protected function handleMedia(GalleryItem $item): void
     {
         $mediaService = app(MediaService::class);
 
+        if ($this->remove_image) {
+            $mediaService->deletePrimaryMedia($item);
+            $this->existing_image_url = null;
+            $this->existing_image_source = null;
+            $this->remove_image = false;
+            return;
+        }
+
         if ($this->image_source === 'local' && $this->image_file) {
-            $mediaService->attachLocal(
+            $mediaService->replacePrimaryLocal(
                 $item,
                 $this->image_file,
-                isPrimary: true,
                 altAr: $item->title_ar,
                 altEn: $item->title_en,
                 directory: 'gallery'
             );
-        } elseif ($this->image_source === 'external' && !empty($this->image_url)) {
-            $mediaService->attachExternal(
-                $item,
-                $this->image_url,
-                isPrimary: true,
-                altAr: $item->title_ar,
-                altEn: $item->title_en
-            );
+            $this->image_file = null;
+        } elseif ($this->image_source === 'external' && !empty(trim($this->image_url))) {
+            $trimmedUrl = trim($this->image_url);
+            if ($trimmedUrl !== ($item->primaryImage?->external_url ?? '')) {
+                $mediaService->replacePrimaryExternal(
+                    $item,
+                    $trimmedUrl,
+                    altAr: $item->title_ar,
+                    altEn: $item->title_en
+                );
+            }
         }
     }
 }

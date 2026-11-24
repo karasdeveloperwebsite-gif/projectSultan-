@@ -20,6 +20,9 @@ use App\Policies\PagePolicy;
 use App\Policies\ProductPolicy;
 use App\Policies\SettingPolicy;
 use App\Policies\SliderPolicy;
+use App\Services\LocalizationService;
+use App\Services\SettingService;
+use App\Services\WhatsAppService;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
@@ -30,7 +33,13 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        if (file_exists(app_path('helpers.php'))) {
+            require_once app_path('helpers.php');
+        }
+
+        $this->app->singleton(SettingService::class);
+        $this->app->singleton(WhatsAppService::class);
+        $this->app->singleton(LocalizationService::class);
     }
 
     /**

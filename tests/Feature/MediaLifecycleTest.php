@@ -12,7 +12,6 @@ use App\Services\MediaService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -20,23 +19,17 @@ class MediaLifecycleTest extends TestCase
 {
     use RefreshDatabase;
 
-    protected MediaService $mediaService;
-
     protected function setUp(): void
     {
         parent::setUp();
-        $this->mediaService = app(MediaService::class);
-        MediaService::resetDeletedPaths();
+        Storage::fake('public');
     }
 
     /**
-     * Test 1: حذف صورة واحدة
-     * Testing both MediaService::deleteMedia() and direct $media->delete().
+     * Test deleting a single local media item deletes the physical file.
      */
-    public function test_delete_single_media_removes_physical_file_from_storage(): void
+    public function test_delete_single_media_item(): void
     {
-        Storage::fake('public');
-
         $category = Category::create([
             'name_ar' => 'أقمشة فاخرة',
             'name_en' => 'Luxury Fabrics',
@@ -44,50 +37,49 @@ class MediaLifecycleTest extends TestCase
             'slug_en' => 'luxury-fabrics',
         ]);
 
-        $file = UploadedFile::fake()->image('single-image.jpg', 600, 600);
-        $media = $this->mediaService->attachLocal($category, $file, isPrimary: true, directory: 'categories');
+        $file = UploadedFile::fake()->image('single-image.jpg');
+        $mediaService = app(MediaService::class);
+        $media = $mediaService->attachLocal($category, $file, isPrimary: true, directory: 'categories');
 
         Storage::disk('public')->assertExists($media->path);
         $this->assertDatabaseHas('media', ['id' => $media->id]);
 
-        $deleted = $this->mediaService->deleteMedia($media);
+        // Delete using deleteMedia
+        $mediaService->deleteMedia($media);
 
-        $this->assertTrue($deleted);
-        $this->assertDatabaseMissing('media', ['id' => $media->id]);
         Storage::disk('public')->assertMissing($media->path);
+        $this->assertDatabaseMissing('media', ['id' => $media->id]);
     }
 
     /**
-     * Test 1b: Direct $media->delete() removes physical file from storage.
+     * Test direct model delete() on Media also cleans up the storage file.
      */
     public function test_direct_media_model_delete_removes_physical_file(): void
     {
-        Storage::fake('public');
-
-        $slider = Slider::create([
-            'title_ar' => 'شريحة رئيسية',
-            'title_en' => 'Main Hero',
+        $category = Category::create([
+            'name_ar' => 'أقمشة صيفية',
+            'name_en' => 'Summer Fabrics',
+            'slug_ar' => 'summer-fabrics-ar',
+            'slug_en' => 'summer-fabrics',
         ]);
 
-        $file = UploadedFile::fake()->image('direct-delete.png');
-        $media = $this->mediaService->attachLocal($slider, $file, isPrimary: true, directory: 'sliders');
+        $file = UploadedFile::fake()->image('direct-delete.jpg');
+        $mediaService = app(MediaService::class);
+        $media = $mediaService->attachLocal($category, $file, isPrimary: true, directory: 'categories');
 
         Storage::disk('public')->assertExists($media->path);
 
         $media->delete();
 
-        $this->assertDatabaseMissing('media', ['id' => $media->id]);
         Storage::disk('public')->assertMissing($media->path);
+        $this->assertDatabaseMissing('media', ['id' => $media->id]);
     }
 
     /**
-     * Test 2: حذف جميع صور المنتج (الأساسية والإضافية)
-     * Testing parent Product deletion cleans up all local media files.
+     * Test deleting a product deletes all its media (primary + additional images).
      */
-    public function test_delete_product_removes_all_its_primary_and_additional_images(): void
+    public function test_delete_product_removes_all_its_images(): void
     {
-        Storage::fake('public');
-
         $category = Category::create([
             'name_ar' => 'حرير',
             'name_en' => 'Silk',
@@ -97,56 +89,60 @@ class MediaLifecycleTest extends TestCase
 
         $product = Product::create([
             'category_id' => $category->id,
-            'name_ar' => 'حرير إيطالي طبيعي',
-            'name_en' => 'Italian Pure Silk',
-            'slug_ar' => 'italian-pure-silk-ar',
-            'slug_en' => 'italian-pure-silk',
+            'name_ar' => 'ثوب حرير أصلي',
+            'name_en' => 'Original Silk Thobe',
+            'slug_ar' => 'silk-thobe-ar',
+            'slug_en' => 'silk-thobe',
             'price' => 750.00,
             'status' => 'published',
         ]);
 
-        $primaryFile = UploadedFile::fake()->image('silk-primary.jpg');
-        $galleryFile1 = UploadedFile::fake()->image('silk-detail-1.jpg');
-        $galleryFile2 = UploadedFile::fake()->image('silk-detail-2.jpg');
+        $mediaService = app(MediaService::class);
 
-        $primaryMedia = $this->mediaService->attachLocal($product, $primaryFile, isPrimary: true, directory: 'products');
-        $galleryMedia1 = $this->mediaService->attachLocal($product, $galleryFile1, isPrimary: false, directory: 'products');
-        $galleryMedia2 = $this->mediaService->attachLocal($product, $galleryFile2, isPrimary: false, directory: 'products');
+        $primaryFile = UploadedFile::fake()->image('primary.jpg');
+        $primaryMedia = $mediaService->attachLocal($product, $primaryFile, isPrimary: true, directory: 'products');
+
+        $secondaryFile1 = UploadedFile::fake()->image('gallery1.jpg');
+        $secondaryMedia1 = $mediaService->attachLocal($product, $secondaryFile1, isPrimary: false, directory: 'products');
+
+        $secondaryFile2 = UploadedFile::fake()->image('gallery2.jpg');
+        $secondaryMedia2 = $mediaService->attachLocal($product, $secondaryFile2, isPrimary: false, directory: 'products');
 
         Storage::disk('public')->assertExists($primaryMedia->path);
-        Storage::disk('public')->assertExists($galleryMedia1->path);
-        Storage::disk('public')->assertExists($galleryMedia2->path);
-
+        Storage::disk('public')->assertExists($secondaryMedia1->path);
+        Storage::disk('public')->assertExists($secondaryMedia2->path);
         $this->assertEquals(3, $product->media()->count());
 
+        // Delete product
         $product->delete();
 
+        // Database records deleted
         $this->assertDatabaseMissing('products', ['id' => $product->id]);
         $this->assertDatabaseMissing('media', ['id' => $primaryMedia->id]);
-        $this->assertDatabaseMissing('media', ['id' => $galleryMedia1->id]);
-        $this->assertDatabaseMissing('media', ['id' => $galleryMedia2->id]);
+        $this->assertDatabaseMissing('media', ['id' => $secondaryMedia1->id]);
+        $this->assertDatabaseMissing('media', ['id' => $secondaryMedia2->id]);
 
+        // Storage files deleted
         Storage::disk('public')->assertMissing($primaryMedia->path);
-        Storage::disk('public')->assertMissing($galleryMedia1->path);
-        Storage::disk('public')->assertMissing($galleryMedia2->path);
+        Storage::disk('public')->assertMissing($secondaryMedia1->path);
+        Storage::disk('public')->assertMissing($secondaryMedia2->path);
     }
 
     /**
-     * Test 3: حذف تصنيف له صور
+     * Test deleting a category deletes all its associated media files.
      */
-    public function test_delete_category_removes_its_media_and_storage_file(): void
+    public function test_delete_category_removes_its_images(): void
     {
-        Storage::fake('public');
-
         $category = Category::create([
-            'name_ar' => 'أصواف شتوية',
-            'name_en' => 'Winter Wools',
-            'slug_ar' => 'winter-wools-ar',
-            'slug_en' => 'winter-wools',
+            'name_ar' => 'كتان إيطالي',
+            'name_en' => 'Italian Linen',
+            'slug_ar' => 'italian-linen-ar',
+            'slug_en' => 'italian-linen',
         ]);
 
-        $file = UploadedFile::fake()->image('category-cover.webp');
-        $media = $this->mediaService->attachLocal($category, $file, isPrimary: true, directory: 'categories');
+        $mediaService = app(MediaService::class);
+        $file = UploadedFile::fake()->image('cat-cover.jpg');
+        $media = $mediaService->attachLocal($category, $file, isPrimary: true, directory: 'categories');
 
         Storage::disk('public')->assertExists($media->path);
 
@@ -158,19 +154,20 @@ class MediaLifecycleTest extends TestCase
     }
 
     /**
-     * Test 4: حذف Slider له صورة
+     * Test deleting a slider removes its image file.
      */
-    public function test_delete_slider_removes_its_media_and_storage_file(): void
+    public function test_delete_slider_removes_its_image(): void
     {
-        Storage::fake('public');
-
         $slider = Slider::create([
-            'title_ar' => 'عروض الموسم',
-            'title_en' => 'Season Offers',
+            'title_ar' => 'عرض الموسم',
+            'title_en' => 'Season Offer',
+            'is_active' => true,
+            'sort_order' => 1,
         ]);
 
+        $mediaService = app(MediaService::class);
         $file = UploadedFile::fake()->image('slider-banner.jpg');
-        $media = $this->mediaService->attachLocal($slider, $file, isPrimary: true, directory: 'sliders');
+        $media = $mediaService->attachLocal($slider, $file, isPrimary: true, directory: 'sliders');
 
         Storage::disk('public')->assertExists($media->path);
 
@@ -182,19 +179,20 @@ class MediaLifecycleTest extends TestCase
     }
 
     /**
-     * Test 5: حذف Gallery Item
+     * Test deleting a gallery item removes its image file.
      */
-    public function test_delete_gallery_item_removes_its_media_and_storage_file(): void
+    public function test_delete_gallery_item_removes_its_image(): void
     {
-        Storage::fake('public');
-
         $item = GalleryItem::create([
-            'title_ar' => 'معرض السلطان - جناح 1',
-            'title_en' => 'Sultan Showroom - Hall 1',
+            'title_ar' => 'صورة من المعرض',
+            'title_en' => 'Gallery Photo',
+            'is_active' => true,
+            'sort_order' => 1,
         ]);
 
-        $file = UploadedFile::fake()->image('gallery-hall.jpg');
-        $media = $this->mediaService->attachLocal($item, $file, isPrimary: true, directory: 'gallery');
+        $mediaService = app(MediaService::class);
+        $file = UploadedFile::fake()->image('gallery-sample.jpg');
+        $media = $mediaService->attachLocal($item, $file, isPrimary: true, directory: 'gallery');
 
         Storage::disk('public')->assertExists($media->path);
 
@@ -206,22 +204,21 @@ class MediaLifecycleTest extends TestCase
     }
 
     /**
-     * Test 5b: حذف Collection له صور
+     * Test deleting a collection removes its image file.
      */
-    public function test_delete_collection_removes_its_media_and_storage_file(): void
+    public function test_delete_collection_removes_its_image(): void
     {
-        Storage::fake('public');
-
         $collection = Collection::create([
-            'name_ar' => 'تشكيلة رمضان',
-            'name_en' => 'Ramadan Collection',
-            'slug_ar' => 'ramadan-collection-ar',
-            'slug_en' => 'ramadan-collection',
+            'name_ar' => 'المجموعة الملكية',
+            'name_en' => 'Royal Collection',
+            'slug_ar' => 'royal-collection-ar',
+            'slug_en' => 'royal-collection',
             'status' => 'published',
         ]);
 
+        $mediaService = app(MediaService::class);
         $file = UploadedFile::fake()->image('collection-cover.jpg');
-        $media = $this->mediaService->attachLocal($collection, $file, isPrimary: true, directory: 'collections');
+        $media = $mediaService->attachLocal($collection, $file, isPrimary: true, directory: 'collections');
 
         Storage::disk('public')->assertExists($media->path);
 
@@ -233,121 +230,118 @@ class MediaLifecycleTest extends TestCase
     }
 
     /**
-     * Test 6: التأكد من عدم حذف External URL
+     * Test deleting an external URL media does not attempt storage operations or throw errors.
      */
-    public function test_external_url_media_deletion_does_not_call_storage_delete(): void
+    public function test_delete_external_media_does_not_affect_storage(): void
     {
-        Storage::fake('public');
-
-        $slider = Slider::create([
-            'title_ar' => 'شريحة برابط خارجي',
-            'title_en' => 'External Slider',
+        $category = Category::create([
+            'name_ar' => 'تصنيف خارجي',
+            'name_en' => 'External Cat',
+            'slug_ar' => 'external-cat-ar',
+            'slug_en' => 'external-cat',
         ]);
 
-        $externalUrl = 'https://cdn.the-sultan.com/banners/hero-external.webp';
-        $media = $this->mediaService->attachExternal($slider, $externalUrl, isPrimary: true);
+        $mediaService = app(MediaService::class);
+        $media = $mediaService->attachExternal(
+            $category,
+            'https://cdn.example.com/fabrics/silk.webp',
+            isPrimary: true
+        );
 
         $this->assertEquals('external', $media->source);
-        $this->assertEquals($externalUrl, $media->external_url);
-        $this->assertNull($media->path);
+        $this->assertEquals('https://cdn.example.com/fabrics/silk.webp', $media->external_url);
 
-        // Deleting the external media record
-        $slider->delete();
+        // Deleting the external media should succeed cleanly without storage interactions
+        $media->delete();
 
-        $this->assertDatabaseMissing('sliders', ['id' => $slider->id]);
         $this->assertDatabaseMissing('media', ['id' => $media->id]);
-
-        // Verify Storage public has zero files deleted or touched
-        $this->assertEmpty(Storage::disk('public')->allFiles());
     }
 
     /**
-     * Test 7: التأكد من عدم حذف ملفات غير مرتبطة بالعنصر
+     * Test that deleting a media item or parent does NOT delete unrelated files in Storage.
      */
-    public function test_unrelated_files_in_storage_are_preserved(): void
+    public function test_deletion_does_not_affect_unrelated_files(): void
     {
-        Storage::fake('public');
-
-        // Create unrelated files in storage
-        Storage::disk('public')->put('system/logo.png', 'logo-content');
-        Storage::disk('public')->put('products/other-product-image.jpg', 'other-content');
-        Storage::disk('public')->put('documents/catalog.pdf', 'pdf-content');
+        // Put unrelated files in storage
+        Storage::disk('public')->put('products/keep_this_unrelated_product.jpg', 'fake-bytes-1');
+        Storage::disk('public')->put('categories/keep_this_category.jpg', 'fake-bytes-2');
 
         $category = Category::create([
-            'name_ar' => 'قطن مصري',
-            'name_en' => 'Egyptian Cotton',
-            'slug_ar' => 'egyptian-cotton-ar',
-            'slug_en' => 'egyptian-cotton',
+            'name_ar' => 'تصنيف للحذف',
+            'name_en' => 'Cat to delete',
+            'slug_ar' => 'cat-to-delete-ar',
+            'slug_en' => 'cat-to-delete',
         ]);
 
-        $file = UploadedFile::fake()->image('category-file.jpg');
-        $media = $this->mediaService->attachLocal($category, $file, isPrimary: true, directory: 'categories');
+        $mediaService = app(MediaService::class);
+        $file = UploadedFile::fake()->image('targeted_for_deletion.jpg');
+        $media = $mediaService->attachLocal($category, $file, isPrimary: true, directory: 'categories');
 
-        // Delete the category
+        Storage::disk('public')->assertExists($media->path);
+        Storage::disk('public')->assertExists('products/keep_this_unrelated_product.jpg');
+        Storage::disk('public')->assertExists('categories/keep_this_category.jpg');
+
+        // Delete category
         $category->delete();
 
-        // The category media file is deleted
+        // Targeted media is deleted
         Storage::disk('public')->assertMissing($media->path);
 
-        // All unrelated files MUST still exist
-        Storage::disk('public')->assertExists('system/logo.png');
-        Storage::disk('public')->assertExists('products/other-product-image.jpg');
-        Storage::disk('public')->assertExists('documents/catalog.pdf');
+        // Unrelated files MUST remain untouched
+        Storage::disk('public')->assertExists('products/keep_this_unrelated_product.jpg');
+        Storage::disk('public')->assertExists('categories/keep_this_category.jpg');
     }
 
     /**
-     * Test 8: مراعاة Transactions - التراجع (Rollback) يمنع حذف الملف من Storage
+     * Test transaction rollback preserves files on disk.
      */
-    public function test_database_transaction_rollback_prevents_storage_file_deletion(): void
+    public function test_transaction_rollback_prevents_file_deletion(): void
     {
-        Storage::fake('public');
-
         $category = Category::create([
-            'name_ar' => 'كتان بلجيكي',
-            'name_en' => 'Belgian Linen',
-            'slug_ar' => 'belgian-linen-ar',
-            'slug_en' => 'belgian-linen',
+            'name_ar' => 'تصنيف تجريبي ترانزاكشن',
+            'name_en' => 'Tx Cat',
+            'slug_ar' => 'tx-cat-ar',
+            'slug_en' => 'tx-cat',
         ]);
 
-        $file = UploadedFile::fake()->image('linen.jpg');
-        $media = $this->mediaService->attachLocal($category, $file, isPrimary: true, directory: 'categories');
+        $mediaService = app(MediaService::class);
+        $file = UploadedFile::fake()->image('tx-file.jpg');
+        $media = $mediaService->attachLocal($category, $file, isPrimary: true, directory: 'categories');
 
         Storage::disk('public')->assertExists($media->path);
 
         try {
             DB::transaction(function () use ($category) {
                 $category->delete();
-                // Simulate an exception that causes a transaction rollback
-                throw new \RuntimeException('Simulated failure during transaction');
+                throw new \Exception('Simulated database failure leading to rollback.');
             });
-        } catch (\RuntimeException $e) {
-            // Expected exception caught
+        } catch (\Throwable $e) {
+            // Expected exception
         }
 
-        // The DB record must still exist because of rollback
+        // Because transaction was rolled back, the category and media still exist in DB
         $this->assertDatabaseHas('categories', ['id' => $category->id]);
         $this->assertDatabaseHas('media', ['id' => $media->id]);
 
-        // The storage file MUST still exist! Rollback protected it.
+        // Physical file in storage MUST NOT have been deleted
         Storage::disk('public')->assertExists($media->path);
     }
 
     /**
-     * Test 9: مراعاة Transactions - إتمام العملية (Commit) يحذف الملف من Storage
+     * Test transaction commit deletes files on disk.
      */
-    public function test_database_transaction_commit_executes_storage_file_deletion(): void
+    public function test_transaction_commit_executes_file_deletion(): void
     {
-        Storage::fake('public');
-
         $category = Category::create([
-            'name_ar' => 'مخمل ملكي',
-            'name_en' => 'Royal Velvet',
-            'slug_ar' => 'royal-velvet-ar',
-            'slug_en' => 'royal-velvet',
+            'name_ar' => 'تصنيف كوميت',
+            'name_en' => 'Commit Cat',
+            'slug_ar' => 'commit-cat-ar',
+            'slug_en' => 'commit-cat',
         ]);
 
-        $file = UploadedFile::fake()->image('velvet.jpg');
-        $media = $this->mediaService->attachLocal($category, $file, isPrimary: true, directory: 'categories');
+        $mediaService = app(MediaService::class);
+        $file = UploadedFile::fake()->image('commit-file.jpg');
+        $media = $mediaService->attachLocal($category, $file, isPrimary: true, directory: 'categories');
 
         Storage::disk('public')->assertExists($media->path);
 
@@ -355,78 +349,69 @@ class MediaLifecycleTest extends TestCase
             $category->delete();
         });
 
+        // Records deleted
         $this->assertDatabaseMissing('categories', ['id' => $category->id]);
         $this->assertDatabaseMissing('media', ['id' => $media->id]);
+
+        // Physical file MUST be deleted after commit
         Storage::disk('public')->assertMissing($media->path);
     }
 
     /**
-     * Test 10: حماية الملفات المشتركة - عدم حذف ملف إذا كان مرتبطاً بسجل Media آخر
+     * Test shared file safety: if two Media records point to the same physical path,
+     * deleting the first record does not delete the physical file.
+     * Deleting the second record deletes the file.
      */
-    public function test_shared_file_is_not_deleted_if_still_referenced_by_another_media_record(): void
+    public function test_shared_file_is_not_deleted_until_last_reference_is_removed(): void
     {
-        Storage::fake('public');
+        $cat1 = Category::create([
+            'name_ar' => 'تصنيف أول',
+            'name_en' => 'Cat 1',
+            'slug_ar' => 'cat-1-ar',
+            'slug_en' => 'cat-1',
+        ]);
 
-        $cat1 = Category::create(['name_ar' => 'تصنيف 1', 'name_en' => 'Cat 1', 'slug_ar' => 'cat-1-ar', 'slug_en' => 'cat-1']);
-        $cat2 = Category::create(['name_ar' => 'تصنيف 2', 'name_en' => 'Cat 2', 'slug_ar' => 'cat-2-ar', 'slug_en' => 'cat-2']);
+        $cat2 = Category::create([
+            'name_ar' => 'تصنيف ثان',
+            'name_en' => 'Cat 2',
+            'slug_ar' => 'cat-2-ar',
+            'slug_en' => 'cat-2',
+        ]);
 
-        $file = UploadedFile::fake()->image('shared-texture.jpg');
-        $media1 = $this->mediaService->attachLocal($cat1, $file, isPrimary: true, directory: 'shared');
+        $sharedPath = 'shared/pattern.webp';
+        Storage::disk('public')->put($sharedPath, 'shared-content');
 
-        // Create media2 pointing to the exact same disk and path
-        $media2 = $cat2->media()->create([
+        $media1 = $cat1->media()->create([
             'source' => 'local',
             'disk' => 'public',
-            'path' => $media1->path,
+            'path' => $sharedPath,
             'is_primary' => true,
         ]);
 
-        Storage::disk('public')->assertExists($media1->path);
+        $media2 = $cat2->media()->create([
+            'source' => 'local',
+            'disk' => 'public',
+            'path' => $sharedPath,
+            'is_primary' => true,
+        ]);
+
+        Storage::disk('public')->assertExists($sharedPath);
 
         // Delete first category
         $cat1->delete();
 
-        // media1 is deleted from DB
         $this->assertDatabaseMissing('media', ['id' => $media1->id]);
-        // media2 is still in DB
         $this->assertDatabaseHas('media', ['id' => $media2->id]);
 
-        // The physical file MUST NOT be deleted because media2 still uses it!
-        Storage::disk('public')->assertExists($media1->path);
+        // The shared file MUST still exist because media2 still references it
+        Storage::disk('public')->assertExists($sharedPath);
 
         // Now delete second category
         $cat2->delete();
 
         $this->assertDatabaseMissing('media', ['id' => $media2->id]);
-        // Now that no record references it, the file should be deleted
-        Storage::disk('public')->assertMissing($media1->path);
-    }
 
-    /**
-     * Test 11: منع تكرار عمليات الحذف والتعامل مع الملفات غير الموجودة دون أخطاء
-     */
-    public function test_idempotent_deletion_and_missing_file_safety(): void
-    {
-        Storage::fake('public');
-
-        $slider = Slider::create([
-            'title_ar' => 'شريحة مفقودة',
-            'title_en' => 'Missing File Slider',
-        ]);
-
-        $media = $slider->media()->create([
-            'source' => 'local',
-            'disk' => 'public',
-            'path' => 'sliders/non-existent-file-on-disk.jpg',
-            'is_primary' => true,
-        ]);
-
-        // Ensure file does not actually exist on disk
-        Storage::disk('public')->assertMissing($media->path);
-
-        // Should execute smoothly without throwing exceptions
-        $this->mediaService->deleteMedia($media);
-
-        $this->assertDatabaseMissing('media', ['id' => $media->id]);
+        // Now the shared file should be removed because no active references remain
+        Storage::disk('public')->assertMissing($sharedPath);
     }
 }

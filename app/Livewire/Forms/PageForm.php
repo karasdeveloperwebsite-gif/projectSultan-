@@ -58,6 +58,23 @@ class PageForm extends Form
         ];
     }
 
+    public function validationAttributes(): array
+    {
+        return [
+            'title_en' => 'English title',
+            'title_ar' => 'Arabic title',
+            'slug_en' => 'English slug',
+            'slug_ar' => 'Arabic slug',
+            'content_en' => 'English content',
+            'content_ar' => 'Arabic content',
+            'meta_title_en' => 'English meta title',
+            'meta_title_ar' => 'Arabic meta title',
+            'meta_description_en' => 'English meta description',
+            'meta_description_ar' => 'Arabic meta description',
+            'status' => 'status',
+        ];
+    }
+
     public function generateSlugs(): void
     {
         if (empty($this->slug_en) && !empty($this->title_en)) {

@@ -52,13 +52,22 @@ class AdminSecurityTest extends TestCase
         $adminRoutes = [
             '/admin',
             '/admin/categories',
+            '/admin/categories/create',
             '/admin/products',
+            '/admin/products/create',
             '/admin/collections',
+            '/admin/collections/create',
             '/admin/sliders',
+            '/admin/sliders/create',
             '/admin/gallery',
+            '/admin/gallery/create',
             '/admin/pages',
+            '/admin/pages/create',
             '/admin/inquiries',
             '/admin/settings',
+            '/admin/sections',
+            '/admin/profile',
+            '/admin/analytics',
         ];
 
         foreach ($adminRoutes as $route) {
@@ -74,13 +83,22 @@ class AdminSecurityTest extends TestCase
         $adminRoutes = [
             '/admin',
             '/admin/categories',
+            '/admin/categories/create',
             '/admin/products',
+            '/admin/products/create',
             '/admin/collections',
+            '/admin/collections/create',
             '/admin/sliders',
+            '/admin/sliders/create',
             '/admin/gallery',
+            '/admin/gallery/create',
             '/admin/pages',
+            '/admin/pages/create',
             '/admin/inquiries',
             '/admin/settings',
+            '/admin/sections',
+            '/admin/profile',
+            '/admin/analytics',
         ];
 
         foreach ($adminRoutes as $route) {
@@ -96,13 +114,22 @@ class AdminSecurityTest extends TestCase
         $adminRoutes = [
             '/admin',
             '/admin/categories',
+            '/admin/categories/create',
             '/admin/products',
+            '/admin/products/create',
             '/admin/collections',
+            '/admin/collections/create',
             '/admin/sliders',
+            '/admin/sliders/create',
             '/admin/gallery',
+            '/admin/gallery/create',
             '/admin/pages',
+            '/admin/pages/create',
             '/admin/inquiries',
             '/admin/settings',
+            '/admin/sections',
+            '/admin/profile',
+            '/admin/analytics',
         ];
 
         foreach ($adminRoutes as $route) {

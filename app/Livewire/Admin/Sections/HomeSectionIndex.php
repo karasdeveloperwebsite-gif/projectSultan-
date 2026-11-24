@@ -15,7 +15,7 @@ class HomeSectionIndex extends Component
     {
         $this->authorize('update', $section);
         $section->update(['is_active' => !$section->is_active]);
-        session()->flash('success', "Section '{$section->section_key}' status updated.");
+        session()->flash('success', __('admin.product_status_updated'));
     }
 
     public function moveUp(HomeSection $section): void

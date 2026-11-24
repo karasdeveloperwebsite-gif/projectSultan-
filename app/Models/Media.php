@@ -37,8 +37,8 @@ class Media extends Model
     }
 
     /**
-     * Boot the model.
-     * Clean up physical files from storage when a media record is deleted.
+     * The "booted" method of the model.
+     * Triggers file cleanup on deletion.
      */
     protected static function booted(): void
     {
@@ -66,8 +66,11 @@ class Media extends Model
         }
 
         if (!empty($this->path)) {
-            $disk = $this->disk ?: 'public';
-            return Storage::disk($disk)->url($this->path);
+            if (preg_match('/^(https?:)?\/\//i', $this->path)) {
+                return $this->path;
+            }
+
+            return asset('storage/' . ltrim($this->path, '/\\'));
         }
 
         return asset('images/placeholder-fabric.webp');

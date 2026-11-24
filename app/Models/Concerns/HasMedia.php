@@ -18,17 +18,11 @@ trait HasMedia
                 return;
             }
 
-            $model->clearMedia();
-        });
-    }
-
-    /**
-     * Safely delete all associated media records triggering individual model events.
-     */
-    public function clearMedia(): void
-    {
-        $this->media()->cursor()->each(function (Media $media) {
-            $media->delete();
+            // Delete each Media model instance to trigger its deleted lifecycle hook
+            // and safely clean up associated physical files from Storage after commit.
+            $model->media()->cursor()->each(function (Media $media) {
+                $media->delete();
+            });
         });
     }
 
@@ -54,5 +48,15 @@ trait HasMedia
     public function getImageUrlAttribute(): string
     {
         return $this->primaryImage?->url ?? $this->media->first()?->url ?? asset('images/placeholder-fabric.webp');
+    }
+
+    /**
+     * Explicitly delete all media attached to this model.
+     */
+    public function clearMedia(): void
+    {
+        $this->media()->cursor()->each(function (Media $media) {
+            $media->delete();
+        });
     }
 }

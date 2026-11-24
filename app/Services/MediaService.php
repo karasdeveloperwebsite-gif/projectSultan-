@@ -13,13 +13,6 @@ use Illuminate\Support\Str;
 class MediaService
 {
     /**
-     * Cache of already deleted disk:path entries in the current request/lifecycle to prevent duplicate operations.
-     *
-     * @var array<string, bool>
-     */
-    protected static array $deletedPaths = [];
-
-    /**
      * Attach a local uploaded image to a model as primary or secondary media.
      */
     public function attachLocal(
@@ -75,6 +68,45 @@ class MediaService
     }
 
     /**
+     * Replace primary media for a model. Deletes any previous primary media and attaches the new one.
+     */
+    public function replacePrimaryLocal(
+        Model $model,
+        UploadedFile $file,
+        ?string $altAr = null,
+        ?string $altEn = null,
+        string $disk = 'public',
+        string $directory = 'media'
+    ): Media {
+        $this->deletePrimaryMedia($model);
+        return $this->attachLocal($model, $file, true, $altAr, $altEn, $disk, $directory);
+    }
+
+    /**
+     * Replace primary external URL for a model. Deletes any previous primary media and attaches the new URL.
+     */
+    public function replacePrimaryExternal(
+        Model $model,
+        string $url,
+        ?string $altAr = null,
+        ?string $altEn = null
+    ): Media {
+        $this->deletePrimaryMedia($model);
+        return $this->attachExternal($model, $url, true, $altAr, $altEn);
+    }
+
+    /**
+     * Delete the primary media for a model if one exists.
+     */
+    public function deletePrimaryMedia(Model $model): void
+    {
+        $primary = $model->primaryImage;
+        if ($primary) {
+            $this->deleteMedia($primary);
+        }
+    }
+
+    /**
      * Reset is_primary flag for existing media on the parent model.
      */
     public function resetPrimary(Model $model): void
@@ -83,8 +115,8 @@ class MediaService
     }
 
     /**
-     * Delete a media item and its physical file if stored locally.
-     * The physical file deletion is triggered via the Media model deleted event.
+     * Delete a media item and its physical file.
+     * File deletion is safely handled via the Media model lifecycle after transaction commit.
      */
     public function deleteMedia(Media $media): bool
     {
@@ -92,114 +124,84 @@ class MediaService
     }
 
     /**
-     * Delete all media items and associated physical files for a given model.
+     * Delete all media items associated with a given model.
      */
-    public function clearMediaFor(Model $model): void
+    public function deleteAllMedia(Model $model): void
     {
-        if (method_exists($model, 'clearMedia')) {
-            $model->clearMedia();
-        } elseif (method_exists($model, 'media')) {
-            $model->media()->cursor()->each(function (Media $media) {
-                $media->delete();
-            });
-        }
+        $model->media()->cursor()->each(function (Media $media) {
+            $media->delete();
+        });
     }
 
     /**
-     * Safely delete physical file from storage for a given Media record.
-     * Respects transactions via DB::afterCommit to prevent file loss on rollbacks.
+     * Safely delete the physical file associated with a local media record.
+     * Defer execution until after the active database transaction commits.
      */
-    public function deletePhysicalFile(Media $media, bool $immediate = false): bool
+    public function deletePhysicalFile(Media $media): void
     {
-        // 1. Guard against external CDN / non-local media
+        // 1. Only local media should be deleted from storage (never external CDN URLs)
         if ($media->source !== 'local') {
-            return false;
+            return;
         }
 
-        $rawPath = $media->path;
-        if (empty($rawPath)) {
-            return false;
+        $path = $media->path;
+        if (empty($path)) {
+            return;
         }
 
         // 2. Guard against external URL strings stored in path or scheme prefixes
-        if (preg_match('/^(https?:)?\/\//i', $rawPath)) {
-            return false;
+        if (preg_match('/^(https?:)?\/\//i', $path)) {
+            return;
         }
 
         // 3. Security: Prevent path traversal
-        if (str_contains($rawPath, '..')) {
-            Log::warning("Suspicious media path traversal prevented: {$rawPath}", [
+        if (str_contains($path, '..')) {
+            Log::warning("Suspicious media path traversal prevented: {$path}", [
                 'media_id' => $media->id,
             ]);
-            return false;
+            return;
         }
 
-        $path = ltrim($rawPath, '/\\');
+        // Normalize path and prevent directory traversal / empty / root deletion
+        $trimmedPath = ltrim(trim($path), '/\\');
+        if ($trimmedPath === '' || in_array($trimmedPath, ['.', '..'], true)) {
+            return;
+        }
+
         $disk = $media->disk ?: 'public';
         $mediaId = $media->id;
 
-        $deletionTask = function () use ($disk, $path, $mediaId) {
-            $this->performPhysicalDeletion($disk, $path, $mediaId);
-        };
+        DB::afterCommit(function () use ($disk, $trimmedPath, $mediaId) {
+            try {
+                // Safety: Verify no other active Media records still reference this physical file
+                $stillInUse = Media::query()
+                    ->where('id', '!=', $mediaId)
+                    ->where('disk', $disk)
+                    ->where(function ($query) use ($trimmedPath) {
+                        $query->where('path', $trimmedPath)
+                            ->orWhere('path', '/' . $trimmedPath)
+                            ->orWhere('path', '\\' . $trimmedPath);
+                    })
+                    ->exists();
 
-        if ($immediate || DB::transactionLevel() === 0) {
-            $deletionTask();
-        } else {
-            DB::afterCommit($deletionTask);
-        }
+                if ($stillInUse) {
+                    Log::info("Skipping physical media file deletion: file is still referenced by another Media record.", [
+                        'media_id' => $mediaId,
+                        'disk' => $disk,
+                        'path' => $trimmedPath,
+                    ]);
+                    return;
+                }
 
-        return true;
-    }
-
-    /**
-     * Perform the actual storage deletion safely.
-     */
-    public function performPhysicalDeletion(string $disk, string $path, ?int $mediaId = null): bool
-    {
-        $cacheKey = "{$disk}:{$path}";
-
-        // Prevent duplicate deletion operations in the same lifecycle
-        if (isset(self::$deletedPaths[$cacheKey])) {
-            return true;
-        }
-
-        try {
-            // Guard: ensure no other Media record references the exact same disk and path
-            $query = Media::where('disk', $disk)->where('path', $path);
-            if ($mediaId !== null) {
-                $query->where('id', '!=', $mediaId);
-            }
-
-            if ($query->exists()) {
-                Log::info("Skipped deleting physical file '{$path}' on disk '{$disk}' because it is still referenced by another Media record.", [
-                    'media_id' => $mediaId,
+                $storageDisk = Storage::disk($disk);
+                if ($storageDisk->exists($trimmedPath)) {
+                    $storageDisk->delete($trimmedPath);
+                }
+            } catch (\Throwable $e) {
+                Log::error("Failed to delete media file from storage [Media ID: {$mediaId}, Disk: {$disk}, Path: {$trimmedPath}]: " . $e->getMessage(), [
+                    'exception' => $e,
                 ]);
-                return false;
             }
-
-            $storage = Storage::disk($disk);
-            if ($storage->exists($path)) {
-                $storage->delete($path);
-                self::$deletedPaths[$cacheKey] = true;
-            }
-
-            return true;
-        } catch (\Throwable $e) {
-            Log::error("Failed to delete media file '{$path}' on disk '{$disk}' (Media ID: {$mediaId}): " . $e->getMessage(), [
-                'exception' => $e,
-                'media_id' => $mediaId,
-                'disk' => $disk,
-                'path' => $path,
-            ]);
-            return false;
-        }
-    }
-
-    /**
-     * Reset the deleted paths tracking cache (useful for testing).
-     */
-    public static function resetDeletedPaths(): void
-    {
-        self::$deletedPaths = [];
+        });
     }
 }

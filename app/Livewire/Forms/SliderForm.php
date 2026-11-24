@@ -4,6 +4,7 @@ namespace App\Livewire\Forms;
 
 use App\Models\Slider;
 use App\Services\MediaService;
+use Illuminate\Support\Facades\DB;
 use Livewire\Form;
 
 class SliderForm extends Form
@@ -18,31 +19,48 @@ class SliderForm extends Form
     public ?string $button_text_en = '';
     public ?string $button_url = '';
     public bool $is_active = true;
-    public int $sort_order = 0;
+    public $sort_order = 0;
 
     // Media fields
     public string $image_source = 'external'; // 'local' or 'external'
     public $image_file = null;
     public string $image_url = '';
+    public ?string $existing_image_url = null;
+    public ?string $existing_image_source = null;
+    public bool $remove_image = false;
 
     public function setSlider(Slider $slider): void
     {
         $this->slider = $slider;
-        $this->title_ar = $slider->title_ar;
-        $this->title_en = $slider->title_en;
-        $this->subtitle_ar = $slider->subtitle_ar;
-        $this->subtitle_en = $slider->subtitle_en;
-        $this->button_text_ar = $slider->button_text_ar;
-        $this->button_text_en = $slider->button_text_en;
-        $this->button_url = $slider->button_url;
-        $this->is_active = $slider->is_active;
-        $this->sort_order = $slider->sort_order;
+        $this->title_ar = $slider->title_ar ?? '';
+        $this->title_en = $slider->title_en ?? '';
+        $this->subtitle_ar = $slider->subtitle_ar ?? '';
+        $this->subtitle_en = $slider->subtitle_en ?? '';
+        $this->button_text_ar = $slider->button_text_ar ?? '';
+        $this->button_text_en = $slider->button_text_en ?? '';
+        $this->button_url = $slider->button_url ?? '';
+        $this->is_active = (bool) $slider->is_active;
+        $this->sort_order = (int) $slider->sort_order;
 
         $primary = $slider->primaryImage;
         if ($primary) {
+            $this->existing_image_url = $primary->url;
+            $this->existing_image_source = $primary->source;
             $this->image_source = $primary->source;
             $this->image_url = $primary->external_url ?? '';
+        } else {
+            $this->existing_image_url = null;
+            $this->existing_image_source = null;
+            $this->image_url = '';
         }
+
+        $this->image_file = null;
+        $this->remove_image = false;
+    }
+
+    public function removeImage(): void
+    {
+        $this->remove_image = true;
     }
 
     public function rules(): array
@@ -63,70 +81,111 @@ class SliderForm extends Form
         ];
     }
 
+    public function validationAttributes(): array
+    {
+        return [
+            'title_en' => __('admin.title_en'),
+            'title_ar' => __('admin.title_ar'),
+            'subtitle_en' => __('admin.subtitle_en'),
+            'subtitle_ar' => __('admin.subtitle_ar'),
+            'button_text_en' => __('admin.button_text_en'),
+            'button_text_ar' => __('admin.button_text_ar'),
+            'button_url' => __('admin.button_url'),
+            'is_active' => __('admin.active'),
+            'sort_order' => __('admin.sort_order'),
+            'image_source' => 'image source',
+            'image_file' => 'uploaded image file',
+            'image_url' => 'external image URL',
+        ];
+    }
+
     public function store(): Slider
     {
+        $this->normalizeEmptyValues();
         $this->validate();
 
-        $slider = Slider::create([
-            'title_ar' => $this->title_ar,
-            'title_en' => $this->title_en,
-            'subtitle_ar' => $this->subtitle_ar,
-            'subtitle_en' => $this->subtitle_en,
-            'button_text_ar' => $this->button_text_ar,
-            'button_text_en' => $this->button_text_en,
-            'button_url' => $this->button_url,
-            'is_active' => $this->is_active,
-            'sort_order' => $this->sort_order,
-        ]);
+        return DB::transaction(function () {
+            $slider = Slider::create([
+                'title_ar' => $this->title_ar ?: null,
+                'title_en' => $this->title_en ?: null,
+                'subtitle_ar' => $this->subtitle_ar ?: null,
+                'subtitle_en' => $this->subtitle_en ?: null,
+                'button_text_ar' => $this->button_text_ar ?: null,
+                'button_text_en' => $this->button_text_en ?: null,
+                'button_url' => $this->button_url ?: null,
+                'is_active' => (bool) $this->is_active,
+                'sort_order' => (int) $this->sort_order,
+            ]);
 
-        $this->handleMedia($slider);
+            $this->handleMedia($slider);
 
-        $this->reset();
-        return $slider;
+            $this->reset();
+            return $slider;
+        });
     }
 
     public function update(): void
     {
+        $this->normalizeEmptyValues();
         $this->validate();
 
-        $this->slider->update([
-            'title_ar' => $this->title_ar,
-            'title_en' => $this->title_en,
-            'subtitle_ar' => $this->subtitle_ar,
-            'subtitle_en' => $this->subtitle_en,
-            'button_text_ar' => $this->button_text_ar,
-            'button_text_en' => $this->button_text_en,
-            'button_url' => $this->button_url,
-            'is_active' => $this->is_active,
-            'sort_order' => $this->sort_order,
-        ]);
+        DB::transaction(function () {
+            $this->slider->update([
+                'title_ar' => $this->title_ar ?: null,
+                'title_en' => $this->title_en ?: null,
+                'subtitle_ar' => $this->subtitle_ar ?: null,
+                'subtitle_en' => $this->subtitle_en ?: null,
+                'button_text_ar' => $this->button_text_ar ?: null,
+                'button_text_en' => $this->button_text_en ?: null,
+                'button_url' => $this->button_url ?: null,
+                'is_active' => (bool) $this->is_active,
+                'sort_order' => (int) $this->sort_order,
+            ]);
 
-        $this->handleMedia($this->slider);
+            $this->handleMedia($this->slider);
 
-        $this->reset();
+            $this->setSlider($this->slider->fresh('primaryImage'));
+        });
+    }
+
+    protected function normalizeEmptyValues(): void
+    {
+        if ($this->sort_order === '' || $this->sort_order === null) {
+            $this->sort_order = 0;
+        }
     }
 
     protected function handleMedia(Slider $slider): void
     {
         $mediaService = app(MediaService::class);
 
+        if ($this->remove_image) {
+            $mediaService->deletePrimaryMedia($slider);
+            $this->existing_image_url = null;
+            $this->existing_image_source = null;
+            $this->remove_image = false;
+            return;
+        }
+
         if ($this->image_source === 'local' && $this->image_file) {
-            $mediaService->attachLocal(
+            $mediaService->replacePrimaryLocal(
                 $slider,
                 $this->image_file,
-                isPrimary: true,
                 altAr: $slider->title_ar,
                 altEn: $slider->title_en,
                 directory: 'sliders'
             );
-        } elseif ($this->image_source === 'external' && !empty($this->image_url)) {
-            $mediaService->attachExternal(
-                $slider,
-                $this->image_url,
-                isPrimary: true,
-                altAr: $slider->title_ar,
-                altEn: $slider->title_en
-            );
+            $this->image_file = null;
+        } elseif ($this->image_source === 'external' && !empty(trim($this->image_url))) {
+            $trimmedUrl = trim($this->image_url);
+            if ($trimmedUrl !== ($slider->primaryImage?->external_url ?? '')) {
+                $mediaService->replacePrimaryExternal(
+                    $slider,
+                    $trimmedUrl,
+                    altAr: $slider->title_ar,
+                    altEn: $slider->title_en
+                );
+            }
         }
     }
 }

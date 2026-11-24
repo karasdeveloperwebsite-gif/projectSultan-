@@ -107,4 +107,20 @@ class Category extends Model
     {
         return $query->orderBy('sort_order')->orderBy('id');
     }
+
+    /**
+     * Recursively retrieve all descendant category IDs to prevent circular hierarchy.
+     *
+     * @return array<int>
+     */
+    public function getAllDescendantIds(): array
+    {
+        $descendants = [];
+        foreach ($this->children as $child) {
+            $descendants[] = $child->id;
+            $descendants = array_merge($descendants, $child->getAllDescendantIds());
+        }
+
+        return $descendants;
+    }
 }

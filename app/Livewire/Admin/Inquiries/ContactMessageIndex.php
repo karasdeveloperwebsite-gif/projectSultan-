@@ -43,7 +43,7 @@ class ContactMessageIndex extends Component
     {
         $this->authorize('update', $message);
         $message->update(['status' => $status]);
-        session()->flash('success', 'Message status updated.');
+        session()->flash('success', __('admin.message_status_updated'));
     }
 
     public function deleteMessage(ContactMessage $message): void
@@ -53,7 +53,7 @@ class ContactMessageIndex extends Component
         if ($this->selectedMessage?->id === $message->id) {
             $this->closeModal();
         }
-        session()->flash('success', 'Message deleted.');
+        session()->flash('success', __('admin.message_deleted'));
     }
 
     public function render()
