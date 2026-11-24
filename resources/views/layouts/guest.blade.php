@@ -4,11 +4,11 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>{{ $title ?? 'Admin Login' }} - Sultan Fabrics</title>
+    <title>{{ $title ?? 'Admin Login' }} - {{ \App\Models\Setting::get('site_name', 'Sultan Fabrics') }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
 </head>
-<body class="bg-gray-100 font-sans antialiased text-gray-900 min-h-screen flex items-center justify-center p-4">
+<body class="bg-brand-ivory font-sans antialiased text-brand-charcoal min-h-screen flex items-center justify-center p-4">
     <div class="w-full max-w-md">
         {{ $slot }}
     </div>

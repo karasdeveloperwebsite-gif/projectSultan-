@@ -1,13 +1,146 @@
 <?php
 
 return [
+    // Navigation
+    'home' => 'Home',
+    'about' => 'About Us',
+    'contact' => 'Contact Us',
+    'products' => 'Fabrics & Products',
+    'categories' => 'Categories',
+    'collections' => 'Collections',
+    'gallery' => 'Gallery',
+    'switch_language' => 'العربية',
+    'language_name' => 'English',
+
+    // Header & Announcement Bar
+    'phone_inquiries' => 'Inquiries & VIP Orders',
+    'whatsapp_chat' => 'Chat on WhatsApp',
+    'open_menu' => 'Open Menu',
+    'close_menu' => 'Close Menu',
+
+    // Hero Section
+    'hero_badge' => 'Sultan Fabrics — Textile Excellence',
+    'hero_headline_1' => 'Royal Textile Elegance',
+    'hero_headline_2' => '& Pure Fabric Craftsmanship',
+    'hero_subheadline' => 'Discover our curated selection of fine menswear textiles, imported from premier heritage mills across the globe to reflect your prestige.',
+    'explore_fabrics' => 'Explore Fabric Collections',
+    'consult_whatsapp' => 'Consult Fabric Expert',
+
+    // Value Props & Trust Badges
+    'trust_natural_fibers' => '100% Natural Fibers',
+    'trust_natural_desc' => 'Pure cotton, fine English wool, and Japanese silks',
+    'trust_heritage' => '25+ Years Heritage',
+    'trust_heritage_desc' => 'Enduring reputation and expertise in royal textiles',
+    'trust_tailoring' => 'VIP Tailoring Guidance',
+    'trust_tailoring_desc' => 'Bespoke meterage and fabric weight recommendations',
+    'trust_delivery' => 'Express Delivery',
+    'trust_delivery_desc' => 'Swift, insured delivery across the Kingdom & GCC',
+
+    // Catalog & Filters
+    'catalog_title' => 'Luxury Fabric Catalog',
+    'catalog_subtitle' => 'Explore curated royal weaves, natural fibers, and bespoke textiles with live filtering and direct WhatsApp consultation.',
+    'search_placeholder' => 'Search by fabric name, SKU, or weave description...',
+    'filter_all_categories' => 'All Categories',
+    'filter_all_collections' => 'All Collections',
+    'sort_by' => 'Sort By',
+    'sort_newest' => 'Newest & Featured',
+    'sort_price_asc' => 'Price: Low to High',
+    'sort_price_desc' => 'Price: High to Low',
+    'sort_featured_first' => 'Featured First',
+    'featured_only' => 'Featured Only',
+    'clear_all_filters' => 'Clear All Filters',
+    'active_filters' => 'Active Filters',
+    'showing_results' => 'Showing :count of :total fabrics',
+    'no_results_found' => 'No fabrics matched your search criteria',
+    'no_results_suggestion' => 'Try adjusting your search terms or clearing some filters.',
+    'reset_filters' => 'Reset Filters',
+    'filter_category' => 'Category',
+    'filter_collection' => 'Collection',
+
+    // Product Details
+    'fabric_details' => 'Fabric Details',
+    'specifications' => 'Technical Fabric Specifications',
+    'specifications_desc' => 'Detailed technical weave properties, origin, weight, and meterage',
+    'in_stock_badge' => 'In Showroom Stock — Immediate Delivery',
+    'order_consultation' => 'Request Consultation & Meterage',
+    'order_consultation_desc' => 'Connect directly with our fabric consultant on WhatsApp to verify meterage and request fabric swatches.',
+    'inquire_whatsapp_now' => 'Inquire on WhatsApp & Order Meterage',
+    'call_showroom' => 'Direct Showroom Call',
+    'guarantee_title' => 'Quality & Authenticity Guarantee',
+    'guarantee_desc' => 'We guarantee authentic natural weaves free from substandard synthetic blends.',
+    'fabric_care' => 'Fabric Care Instructions',
+    'fabric_care_dry_clean' => 'Dry clean only to preserve natural fiber texture and drape.',
+    'fabric_care_iron' => 'Steam iron on low to medium heat with a pressing cloth.',
+    'fabric_care_storage' => 'Store in a breathable garment bag away from moisture and direct sunlight.',
+    'related_fabrics' => 'Similar Royal Fabrics',
+    'related_fabrics_desc' => 'Curated textiles from the same category tailored for royal elegance',
+    'click_to_zoom' => 'Click to enlarge image',
+    'close' => 'Close',
+    'no_specifications' => 'Standard specifications verified by showroom quality department',
+
+    // Featured Categories
+    'categories_eyebrow' => 'Curated Weaves',
+    'categories_title' => 'Fabric Lines by Category',
+    'categories_subtitle' => 'Explore diverse weights, weaves, and seasonal textiles tailored for elegance.',
+    'view_all_categories' => 'View All Categories',
+
+    // Collections Showcase
+    'collections_eyebrow' => 'Special Editions',
+    'collections_title' => 'Seasonal Fabric Collections',
+    'collections_subtitle' => 'Exclusive textile selections crafted for royal prestige and distinctive presence.',
+    'view_collection' => 'Explore Collection',
+
+    // Featured Products
+    'featured_eyebrow' => 'VIP Selection',
+    'featured_title' => 'Featured Royal Fabrics',
+    'featured_subtitle' => 'The finest in-stock fabrics available for immediate inquiry and consultation.',
+    'view_all_fabrics' => 'View Full Fabric Catalog',
+
+    // Showroom Gallery
+    'gallery_eyebrow' => 'Visual Showcase',
+    'gallery_title' => 'Fabric Textures & Showroom Ambience',
+    'gallery_subtitle' => 'A visual tribute to pure craftsmanship and refined drapes.',
+
+    // CTA Banner
+    'cta_banner_title' => 'Seeking a Bespoke Fabric for Your Next Occasion?',
+    'cta_banner_subtitle' => 'Our dedicated textile consultants are ready to assist with fabric choices, weight selection, and meterage.',
+    'start_whatsapp_consult' => 'Chat with Fabric Consultant',
+
+    // Product Card Elements
+    'luxury_textile' => 'Luxury Textile',
+    'inquire_on_whatsapp' => 'Inquire on WhatsApp',
+    'featured' => 'Featured',
+    'sku' => 'SKU',
+    'fabrics_count' => ':count fabrics',
+    'no_products_yet' => 'No featured fabrics currently on display in this section.',
+    'no_categories_yet' => 'No categories currently available.',
+
+    // Footer
+    'about_brand' => 'About Sultan Fabrics',
+    'brand_description' => 'Your premier destination for exquisite luxury fabrics, royal wools, and fine textiles selected with precision for the discerning gentleman.',
+    'quick_links' => 'Quick Links',
+    'explore' => 'Explore Showroom',
+    'contact_info' => 'Contact Details',
+    'address' => 'Showroom Location',
+    'phone' => 'Phone',
+    'email' => 'Email',
+    'all_rights_reserved' => 'All rights reserved.',
+    'crafted_with_elegance' => 'Crafted with elegance and passion to reflect timeless luxury.',
+
+    // Breadcrumbs & Placeholders
+    'breadcrumb_home' => 'Home',
+    'under_construction' => 'Under Construction',
+    'page_placeholder_title' => 'Welcome to Sultan Fabrics',
+    'page_placeholder_desc' => 'This page is being prepared with utmost care as part of our new refined brand experience.',
+    'back_to_home' => 'Back to Homepage',
+
+    // Content & Catalog (Existing preserved)
     'hero_title' => 'Luxury Furniture & Royal Fabrics',
     'hero_subtitle' => 'Crafted with passion, designed for elegance.',
     'explore_catalog' => 'Explore Catalog',
     'contact_whatsapp' => 'Inquire via WhatsApp',
     'featured_products' => 'Featured Products',
     'latest_collections' => 'Latest Collections',
-    'categories' => 'Categories',
     'all_products' => 'All Products',
     'showroom_gallery' => 'Showroom Gallery',
     'product_sku' => 'SKU',
@@ -20,4 +153,38 @@ return [
     'your_phone' => 'Phone Number',
     'your_message' => 'Message',
     'message_sent' => 'Your message has been sent successfully. We will get back to you soon.',
+
+    // Phase 06 Additions
+    'categories_browse_title' => 'Browse Fabric Lines by Category',
+    'categories_browse_subtitle' => 'Explore premium textiles categorized by weave, seasonality, and occasion.',
+    'view_category_fabrics' => 'View Category Fabrics',
+    'subcategories' => 'Subcategories',
+    'all_categories' => 'All Categories',
+    'collections_browse_title' => 'Exclusive Curated Collections',
+    'collections_browse_subtitle' => 'Exceptional selections of royal fabrics carefully curated for prestige.',
+    'fabrics_in_collection' => 'Fabrics in this Collection',
+    'no_products_in_collection' => 'No fabrics currently listed in this collection.',
+    'no_products_in_category' => 'No fabrics currently listed in this category.',
+    'gallery_full_title' => 'Sultan Fabrics Showroom & Exhibition',
+    'gallery_full_subtitle' => 'Discover fine weave details, luster, and craftsmanship.',
+    'contact_us_title' => 'Connect with Sultan Fabric Consultants',
+    'contact_us_subtitle' => 'We welcome your inquiries, showroom visits, or direct consultations.',
+    'send_inquiry' => 'Send Inquiry',
+    'subject' => 'Subject',
+    'message_sent_successfully' => 'Your inquiry has been received! One of our fabric consultants will contact you shortly.',
+    'contact_direct_whatsapp' => 'Direct WhatsApp Consultation',
+    'contact_direct_whatsapp_desc' => 'For immediate assistance, meterage verification, and fabric swatches.',
+    'store_location' => 'Showroom Location',
+    'store_working_hours' => 'Official Working Hours',
+    'working_hours_details' => 'Sat - Thu: 9:00 AM - 10:30 PM | Fri: 4:00 PM - 10:30 PM',
+    'about_story_title' => 'A Legacy of Fabric Craftsmanship & Elegance',
+    'about_story_p1' => 'At Sultan Fabrics, we believe luxury textiles are an authentic expression of prestige and heritage. Since our inception, we have traveled to the finest mills across Japan, Switzerland, Italy, and England to bring you unparalleled fabrics.',
+    'about_story_p2' => 'Every fabric bolt is vetted for texture, drape, crease resistance, and color fastness, guaranteeing an unmatched tactile experience.',
+    'values_authenticity' => 'Absolute Authenticity',
+    'values_authenticity_desc' => '100% natural fibers sourced directly from reputed international mills with verified certificates of origin.',
+    'values_craftsmanship' => 'Masterful Curation',
+    'values_craftsmanship_desc' => 'Textile specialists inspect every weave to ensure impeccable standards.',
+    'values_service' => 'Bespoke Consultation',
+    'values_service_desc' => 'Guiding you to select the ideal weight, drape, and meterage for every season.',
+    'page_last_updated' => 'Last updated: :date',
 ];

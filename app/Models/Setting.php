@@ -43,4 +43,12 @@ class Setting extends Model
     {
         return app(SettingService::class)->set($key, $value, $group, $type);
     }
+
+    /**
+     * Retrieve the dynamic public URL of the website brand logo.
+     */
+    public static function logoUrl(): ?string
+    {
+        return app(SettingService::class)->getLogoUrl();
+    }
 }

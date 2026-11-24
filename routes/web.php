@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Frontend\FrontendController;
 use App\Http\Controllers\LocaleController;
 use App\Livewire\Admin\Analytics\AnalyticsDashboard;
 use App\Livewire\Admin\Auth\Login;
@@ -29,13 +30,47 @@ use App\Livewire\Admin\Sliders\SliderIndex;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
-// Root route: Redirect guests to login, authenticated admin to dashboard
+// Root route: Redirect guests to localized homepage (/ar), authenticated admin to dashboard
 Route::get('/', function () {
     if (Auth::check() && Auth::user()->isAdmin()) {
         return redirect()->route('admin.dashboard');
     }
-    return redirect()->route('login');
-})->name('home');
+    $locale = session('locale', app(\App\Services\LocalizationService::class)->getDefaultLocale());
+    if (! in_array($locale, ['ar', 'en'], true)) {
+        $locale = 'ar';
+    }
+    return redirect()->to('/' . $locale, 302);
+})->name('root');
+
+// Localized Public Frontend Routes
+Route::prefix('{locale}')
+    ->where(['locale' => 'ar|en'])
+    ->name('frontend.')
+    ->group(function () {
+        Route::get('/', [FrontendController::class, 'home'])->name('home');
+        Route::get('/about', [FrontendController::class, 'about'])->name('about');
+        Route::get('/contact', [FrontendController::class, 'contact'])->name('contact');
+        Route::get('/products', [FrontendController::class, 'products'])->name('products.index');
+        Route::get('/products/{slug}', [FrontendController::class, 'showProduct'])->name('products.show');
+        Route::get('/categories', [FrontendController::class, 'categories'])->name('categories.index');
+        Route::get('/categories/{slug}', [FrontendController::class, 'showCategory'])->name('categories.show');
+        Route::get('/collections', [FrontendController::class, 'collections'])->name('collections.index');
+        Route::get('/collections/{slug}', [FrontendController::class, 'showCollection'])->name('collections.show');
+        Route::get('/pages/{slug}', [FrontendController::class, 'showPage'])->name('pages.show');
+        Route::get('/gallery', [FrontendController::class, 'gallery'])->name('gallery.index');
+    });
+
+// Public Digital Showroom Route
+Route::get('/showroom', function () {
+    return view('welcome', [
+        'sliders' => \App\Models\Slider::active()->ordered()->get(),
+        'categories' => \App\Models\Category::with('media')->take(6)->get(),
+        'collections' => \App\Models\Collection::with('media')->take(4)->get(),
+        'products' => \App\Models\Product::published()->featured()->with(['category', 'media'])->take(8)->get(),
+        'gallery' => \App\Models\GalleryItem::with('media')->take(6)->get(),
+        'sections' => \App\Models\HomeSection::active()->ordered()->get(),
+    ]);
+})->name('showroom');
 
 // Locale Switch Route
 Route::get('/locale/{locale}', [LocaleController::class, 'switch'])->name('locale.switch');

@@ -16,20 +16,20 @@
     $uniqueId = 'media_upload_' . substr(md5($fileModel . $urlModel), 0, 8);
 @endphp
 
-<div class="bg-white p-6 rounded-lg border border-gray-200 shadow-xs space-y-4">
+<div class="bg-white p-6 rounded-xl border border-brand-sand/80 shadow-xs space-y-4">
     <!-- Header -->
-    <div class="flex items-center justify-between border-b border-gray-100 pb-3">
+    <div class="flex items-center justify-between border-b border-brand-sand/50 pb-3">
         <div>
-            <h2 class="text-sm font-bold text-gray-900">{{ $title ?? __('admin.media_and_images') }}</h2>
+            <h2 class="text-sm font-bold text-brand-charcoal">{{ $title ?? __('admin.media_and_images') }}</h2>
             @if($subtitle)
-                <p class="text-xs text-gray-500 mt-0.5">{{ $subtitle }}</p>
+                <p class="text-xs text-brand-charcoal/70 mt-0.5">{{ $subtitle }}</p>
             @endif
         </div>
         <!-- Source Switcher Tabs -->
-        <div class="inline-flex p-1 bg-gray-100 rounded-lg text-xs font-medium">
+        <div class="inline-flex p-1 bg-brand-sand/30 rounded-lg text-xs font-medium">
             <button type="button"
                     wire:click="$set('{{ $sourceModel }}', 'local')"
-                    class="px-3 py-1.5 rounded-md transition flex items-center gap-1.5 {{ $source === 'local' ? 'bg-white text-gray-900 shadow-xs font-semibold' : 'text-gray-600 hover:text-gray-900' }}">
+                    class="px-3 py-1.5 rounded-md transition flex items-center gap-1.5 {{ $source === 'local' ? 'bg-white text-brand-charcoal shadow-xs font-bold' : 'text-brand-charcoal/70 hover:text-brand-charcoal' }}">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
                 </svg>
@@ -37,7 +37,7 @@
             </button>
             <button type="button"
                     wire:click="$set('{{ $sourceModel }}', 'external')"
-                    class="px-3 py-1.5 rounded-md transition flex items-center gap-1.5 {{ $source === 'external' ? 'bg-white text-gray-900 shadow-xs font-semibold' : 'text-gray-600 hover:text-gray-900' }}">
+                    class="px-3 py-1.5 rounded-md transition flex items-center gap-1.5 {{ $source === 'external' ? 'bg-white text-brand-charcoal shadow-xs font-bold' : 'text-brand-charcoal/70 hover:text-brand-charcoal' }}">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path>
                 </svg>
@@ -48,15 +48,15 @@
 
     <!-- Existing Image Card (Edit Mode) -->
     @if($existingUrl && !$file && (empty($url) || $source === 'local'))
-        <div class="p-3.5 rounded-lg border {{ $isRemoving ? 'bg-rose-50 border-rose-200' : 'bg-slate-50 border-slate-200' }} transition">
+        <div class="p-3.5 rounded-lg border {{ $isRemoving ? 'bg-rose-50 border-rose-200' : 'bg-brand-sand-light/50 border-brand-sand' }} transition">
             <div class="flex items-center justify-between gap-4">
                 <div class="flex items-center gap-3">
-                    <div class="w-16 h-16 rounded-md overflow-hidden bg-white border border-gray-200 shrink-0">
+                    <div class="w-16 h-16 rounded-md overflow-hidden bg-white border border-brand-sand shrink-0">
                         <img src="{{ $existingUrl }}" alt="{{ __('admin.current_image') }}" class="w-full h-full object-cover">
                     </div>
                     <div>
                         <div class="flex items-center gap-2">
-                            <span class="text-xs font-semibold {{ $isRemoving ? 'text-rose-700' : 'text-slate-800' }}">
+                            <span class="text-xs font-semibold {{ $isRemoving ? 'text-rose-700' : 'text-brand-charcoal' }}">
                                 {{ __('admin.current_active_image') }}
                             </span>
                             @if($isRemoving)
@@ -65,7 +65,7 @@
                                 </span>
                             @endif
                         </div>
-                        <p class="text-[11px] {{ $isRemoving ? 'text-rose-600' : 'text-gray-500' }} mt-0.5">
+                        <p class="text-[11px] {{ $isRemoving ? 'text-rose-600' : 'text-brand-charcoal/70' }} mt-0.5">
                             {{ $isRemoving ? __('admin.image_will_be_removed') : __('admin.supported_formats_hint') }}
                         </p>
                     </div>
@@ -81,7 +81,7 @@
                     @else
                         <button type="button"
                                 wire:click="$set('{{ $removeModel }}', true)"
-                                class="px-3 py-1.5 bg-white border border-gray-300 text-rose-600 hover:bg-rose-50 hover:border-rose-300 rounded-md text-xs font-medium transition shadow-xs flex items-center gap-1">
+                                class="px-3 py-1.5 bg-white border border-brand-sand text-rose-600 hover:bg-rose-50 hover:border-rose-300 rounded-md text-xs font-medium transition shadow-xs flex items-center gap-1">
                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
                             </svg>
@@ -96,7 +96,7 @@
     <!-- Local File Upload Area -->
     <div @class(['space-y-3', 'hidden' => $source !== 'local'])>
         <!-- Drag & Drop Zone -->
-        <div class="relative border-2 border-dashed border-gray-300 hover:border-slate-800 rounded-lg p-6 text-center transition bg-gray-50/50 hover:bg-gray-50">
+        <div class="relative border-2 border-dashed border-brand-sand hover:border-brand-copper rounded-xl p-6 text-center transition bg-brand-ivory/50 hover:bg-brand-ivory">
             <input type="file"
                    id="{{ $uniqueId }}"
                    wire:model="{{ $fileModel }}"
@@ -104,28 +104,28 @@
                    class="sr-only">
 
             <!-- Loading overlay -->
-            <div wire:loading.flex wire:target="{{ $fileModel }}" class="absolute inset-0 bg-white/90 backdrop-blur-xs rounded-lg flex-col items-center justify-center gap-2 z-10">
-                <svg class="animate-spin h-6 w-6 text-slate-800" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+            <div wire:loading.flex wire:target="{{ $fileModel }}" class="absolute inset-0 bg-white/90 backdrop-blur-xs rounded-xl flex-col items-center justify-center gap-2 z-10">
+                <svg class="animate-spin h-6 w-6 text-brand-copper" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                     <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                     <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
                 </svg>
-                <span class="text-xs font-semibold text-slate-800">{{ __('admin.uploading') }}</span>
+                <span class="text-xs font-semibold text-brand-charcoal">{{ __('admin.uploading') }}</span>
             </div>
 
             <label for="{{ $uniqueId }}" class="cursor-pointer block">
-                <div class="mx-auto w-12 h-12 text-gray-400 mb-2">
+                <div class="mx-auto w-12 h-12 text-brand-copper/70 mb-2">
                     <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" class="w-full h-full">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
                               d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
                     </svg>
                 </div>
-                <p class="text-xs font-semibold text-gray-700">
+                <p class="text-xs font-semibold text-brand-charcoal">
                     {{ __('admin.drag_drop_image') }}
                 </p>
-                <p class="text-[11px] text-gray-500 mt-1">
+                <p class="text-[11px] text-brand-charcoal/70 mt-1">
                     {{ __('admin.supported_formats_hint') }}
                 </p>
-                <span class="mt-3 inline-block px-3.5 py-1.5 bg-white border border-gray-300 rounded-md text-xs font-medium text-gray-700 hover:bg-gray-100 transition shadow-xs">
+                <span class="mt-3 inline-block px-3.5 py-1.5 bg-white border border-brand-sand rounded-lg text-xs font-medium text-brand-charcoal hover:border-brand-copper hover:text-brand-copper transition shadow-xs">
                     {{ __('admin.browse') ?? 'تصفح الملفات' }}
                 </span>
             </label>
@@ -133,7 +133,7 @@
 
         <!-- Newly Uploaded Temporary File Preview -->
         @if ($file)
-            <div class="flex items-center justify-between p-3 bg-emerald-50 border border-emerald-200 rounded-lg">
+            <div class="flex items-center justify-between p-3 bg-emerald-50 border border-emerald-200 rounded-xl">
                 <div class="flex items-center gap-3">
                     <div class="w-14 h-14 rounded-md overflow-hidden bg-white border border-emerald-300 shrink-0">
                         <img src="{{ $file->temporaryUrl() }}" alt="Preview" class="w-full h-full object-cover">
@@ -163,11 +163,11 @@
     <!-- External URL Area -->
     <div @class(['space-y-3', 'hidden' => $source !== 'external'])>
         <div>
-            <label class="block text-xs font-semibold uppercase text-gray-700 mb-1">
+            <label class="block text-xs font-semibold uppercase text-brand-charcoal mb-1">
                 {{ __('admin.external_image') }}
             </label>
-            <div class="relative rounded-md shadow-xs">
-                <div class="absolute inset-y-0 start-0 ps-3 flex items-center pointer-events-none text-gray-400">
+            <div class="relative rounded-lg shadow-xs">
+                <div class="absolute inset-y-0 start-0 ps-3 flex items-center pointer-events-none text-brand-charcoal/40">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path>
                     </svg>
@@ -176,9 +176,9 @@
                        wire:model.live.debounce.400ms="{{ $urlModel }}"
                        dir="ltr"
                        placeholder="https://images.unsplash.com/... or https://example.com/image.jpg"
-                       class="block w-full ps-9 pe-3 py-2 border rounded-md text-xs font-mono focus:outline-none focus:ring-2 focus:ring-slate-900 border-gray-300">
+                       class="block w-full ps-9 pe-3 py-2 border rounded-lg text-xs font-mono focus:outline-none focus:ring-2 focus:ring-brand-copper/30 focus:border-brand-copper border-brand-sand">
             </div>
-            <p class="text-[11px] text-gray-500 mt-1">
+            <p class="text-[11px] text-brand-charcoal/70 mt-1">
                 {{ __('admin.external_image_url_hint') }}
             </p>
             @error($urlModel)
@@ -188,14 +188,14 @@
 
         <!-- Live External Preview -->
         @if(!empty($url))
-            <div class="p-3 bg-gray-50 border border-gray-200 rounded-lg">
-                <span class="text-xs font-semibold text-gray-700 block mb-2">{{ __('admin.image_preview') }}</span>
-                <div class="relative w-full max-w-xs h-36 rounded-md overflow-hidden bg-white border border-gray-300">
+            <div class="p-3 bg-brand-ivory border border-brand-sand rounded-xl">
+                <span class="text-xs font-semibold text-brand-charcoal block mb-2">{{ __('admin.image_preview') }}</span>
+                <div class="relative w-full max-w-xs h-36 rounded-lg overflow-hidden bg-white border border-brand-sand">
                     <img src="{{ $url }}"
                          alt="External Preview"
                          class="w-full h-full object-cover"
                          onerror="this.style.display='none'; document.getElementById('url_fallback_{{ $uniqueId }}').classList.remove('hidden');">
-                    <div id="url_fallback_{{ $uniqueId }}" class="hidden absolute inset-0 bg-gray-100 flex flex-col items-center justify-center p-3 text-center text-xs text-rose-500">
+                    <div id="url_fallback_{{ $uniqueId }}" class="hidden absolute inset-0 bg-brand-sand-light flex flex-col items-center justify-center p-3 text-center text-xs text-rose-500">
                         <svg class="w-6 h-6 mb-1 text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
                         </svg>

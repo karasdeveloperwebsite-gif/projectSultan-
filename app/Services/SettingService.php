@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Setting;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Storage;
 
 class SettingService
 {
@@ -191,6 +192,60 @@ class SettingService
             ->get()
             ->mapWithKeys(fn (Setting $setting) => [$setting->key => $this->get($setting->key)])
             ->all();
+    }
+
+    /**
+     * Resolve the dynamic public URL for the website brand logo.
+     */
+    public function getLogoUrl(): ?string
+    {
+        $val = $this->get('site_logo');
+        if (empty($val)) {
+            return null;
+        }
+
+        $logoPath = trim((string) $val);
+        if ($logoPath === '') {
+            return null;
+        }
+
+        // Support external CDN URL
+        if (preg_match('/^(https?:)?\/\//i', $logoPath)) {
+            return $logoPath;
+        }
+
+        // Return public storage URL
+        return asset('storage/' . ltrim($logoPath, '/\\'));
+    }
+
+    /**
+     * Delete physical logo file from public storage if it exists.
+     */
+    public function deletePhysicalLogo(?string $path): void
+    {
+        if (empty($path)) {
+            return;
+        }
+
+        // Guard against external URLs
+        if (preg_match('/^(https?:)?\/\//i', $path)) {
+            return;
+        }
+
+        // Guard against path traversal
+        if (str_contains($path, '..')) {
+            return;
+        }
+
+        $normalized = ltrim(trim($path), '/\\');
+        if ($normalized === '') {
+            return;
+        }
+
+        $disk = Storage::disk('public');
+        if ($disk->exists($normalized)) {
+            $disk->delete($normalized);
+        }
     }
 
     /**

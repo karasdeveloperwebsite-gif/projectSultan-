@@ -16,7 +16,7 @@
     $fallbackUrl = $type === 'avatar' ? asset('images/placeholder-avatar.webp') : asset('images/placeholder-fabric.webp');
 @endphp
 
-<div class="relative inline-block shrink-0 overflow-hidden bg-gray-100 border border-gray-200 {{ $rounded }} {{ $class }}">
+<div class="relative inline-block shrink-0 overflow-hidden bg-brand-ivory border border-brand-sand/70 {{ $rounded }} {{ $class }}">
     @if(!empty($imageUrl))
         <img src="{{ $imageUrl }}"
              alt="{{ $altText }}"
@@ -24,7 +24,7 @@
              class="w-full h-full object-cover transition-opacity duration-200"
              onerror="this.onerror=null; this.src='{{ $fallbackUrl }}'; this.classList.add('opacity-90');">
     @else
-        <div class="w-full h-full flex items-center justify-center bg-slate-100 text-slate-400">
+        <div class="w-full h-full flex items-center justify-center bg-brand-sand-light text-brand-copper/60">
             @if($type === 'avatar')
                 <svg class="w-1/2 h-1/2" fill="currentColor" viewBox="0 0 24 24">
                     <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>

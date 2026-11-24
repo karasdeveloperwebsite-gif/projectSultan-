@@ -1,13 +1,146 @@
 <?php
 
 return [
+    // Navigation
+    'home' => 'الرئيسية',
+    'about' => 'من نحن',
+    'contact' => 'اتصل بنا',
+    'products' => 'الأقمشة والمنتجات',
+    'categories' => 'التصنيفات',
+    'collections' => 'المجموعات',
+    'gallery' => 'معرض الصور',
+    'switch_language' => 'English',
+    'language_name' => 'العربية',
+
+    // Header & Announcement Bar
+    'phone_inquiries' => 'للاستفسارات والطلبات الخاصة',
+    'whatsapp_chat' => 'تواصل عبر واتساب',
+    'open_menu' => 'فتح القائمة الرئيسية',
+    'close_menu' => 'إغلاق القائمة',
+
+    // Hero Section
+    'hero_badge' => 'سلطان الأقمشة — التميز في كل خيط',
+    'hero_headline_1' => 'أناقة النسيج الملكي..',
+    'hero_headline_2' => 'وفخامة الاختيار الراقي',
+    'hero_subheadline' => 'نقدم نخبة الأقمشة الرجالية الصيفية والشتوية المستوردة من أرقى دور النسيج العالمية، بجودة تعكس مكانتك وأصالتك.',
+    'explore_fabrics' => 'استكشف تشكيلات الأقمشة',
+    'consult_whatsapp' => 'استشارة خبير النسيج',
+
+    // Value Props & Trust Badges
+    'trust_natural_fibers' => '100% خامات وألياف طبيعية',
+    'trust_natural_desc' => 'قطن ناعم، صوف إنجليزي فخم، وحرير ياباني خالص',
+    'trust_heritage' => 'أكثر من 25 عاماً',
+    'trust_heritage_desc' => 'خبرة متوارثة وريادة في اختيار أنفس المنسوجات',
+    'trust_tailoring' => 'استشارات وتفصيل VIP',
+    'trust_tailoring_desc' => 'إرشادات مخصصة لتحديد الأمتار والوزن المناسب لكل موسم',
+    'trust_delivery' => 'توصيل سريع وآمن',
+    'trust_delivery_desc' => 'شحن وتوصيل فوري لجميع مناطق المملكة والخليج',
+
+    // Catalog & Filters
+    'catalog_title' => 'كتالوج الأقمشة الفاخرة',
+    'catalog_subtitle' => 'تصفح نخبة الأقمشة الطبيعية والمستوردة مع إمكانية التصفية المباشرة والاستفسار الفوري عبر واتساب.',
+    'search_placeholder' => 'ابحث بالاسم، كود القماش (SKU)، أو نوع النسيج...',
+    'filter_all_categories' => 'جميع التصنيفات',
+    'filter_all_collections' => 'جميع المجموعات',
+    'sort_by' => 'الترتيب',
+    'sort_newest' => 'الأحدث والأعلى طلباً',
+    'sort_price_asc' => 'السعر: من الأقل للأعلى',
+    'sort_price_desc' => 'السعر: من الأعلى للأقل',
+    'sort_featured_first' => 'المميزة أولاً',
+    'featured_only' => 'الأقمشة المميزة فقط',
+    'clear_all_filters' => 'إعادة ضبط الفلاتر',
+    'active_filters' => 'الفلاتر النشطة',
+    'showing_results' => 'عرض :count من أصل :total قماشاً',
+    'no_results_found' => 'لم يتم العثور على أقمشة تطابق معايير البحث',
+    'no_results_suggestion' => 'جرّب تعديل كلمات البحث أو إزالة بعض الفلاتر المحددة.',
+    'reset_filters' => 'مسح جميع الفلاتر',
+    'filter_category' => 'التصنيف',
+    'filter_collection' => 'المجموعة',
+
+    // Product Details
+    'fabric_details' => 'تفاصيل القماش',
+    'specifications' => 'المواصفات الفنية للنسيج',
+    'specifications_desc' => 'أدق التفاصيل الموثقة حول منشأ ووزن وتركيبة النسيج',
+    'in_stock_badge' => 'متوفر في المعرض — تسليم فوري',
+    'order_consultation' => 'طلب استشارة وتحديد الأمتار',
+    'order_consultation_desc' => 'تواصل فورياً مع خبير النسيج عبر واتساب لتأكيد توفر الأمتار وطلب فحص العينات في المعرض.',
+    'inquire_whatsapp_now' => 'استفسر عبر واتساب واطلب الأمتار',
+    'call_showroom' => 'اتصال هاتفي مباشر',
+    'guarantee_title' => 'ضمان الجودة والأصالة',
+    'guarantee_desc' => 'نضمن أصالة خاماتنا وخلوها من الألياف الصناعية غير المطابقة للمواصفات.',
+    'fabric_care' => 'إرشادات العناية بالنسيج',
+    'fabric_care_dry_clean' => 'تنظيف جاف فقط للحفاظ على رونق وألياف القماش الطبيعية.',
+    'fabric_care_iron' => 'كي بالبخار على درجة حرارة منخفضة إلى متوسطة مع استخدام قماش واقٍ.',
+    'fabric_care_storage' => 'يُحفظ في مكان جيد التهوية بعيداً عن الرطوبة وأشعة الشمس المباشرة.',
+    'related_fabrics' => 'أقمشة ملكية مشابهة',
+    'related_fabrics_desc' => 'تشكيلات مختارة بعناية من نفس الفئة لتلبي ذوقك الرفيع',
+    'click_to_zoom' => 'انقر لتكبير الصورة',
+    'close' => 'إغلاق',
+    'no_specifications' => 'المواصفات القياسية معتمدة من إدارة الجودة في المعرض',
+
+    // Featured Categories
+    'categories_eyebrow' => 'التصنيفات المعتمدة',
+    'categories_title' => 'تشكيلات الأقمشة حسب التصنيف',
+    'categories_subtitle' => 'تصفح خاماتنا المتنوعة المصممة لتناسب مختلف الفصول والمناسبات الرسمية واليومية.',
+    'view_all_categories' => 'عرض جميع التصنيفات',
+
+    // Collections Showcase
+    'collections_eyebrow' => 'إصدارات خاصة',
+    'collections_title' => 'المجموعات والتوليفات الموسمية',
+    'collections_subtitle' => 'مجموعات حصرية تم انتقاؤها بدقة لتلبي تطلعات عشاق التميز.',
+    'view_collection' => 'استكشف المجموعة',
+
+    // Featured Products
+    'featured_eyebrow' => 'مختارات النخبة',
+    'featured_title' => 'الأقمشة الأكثر طلباً وتميزاً',
+    'featured_subtitle' => 'أرقى الأقمشة المتوفرة في المعرض الجاهزة للاستفسار والطلب المباشر.',
+    'view_all_fabrics' => 'استكشف كامل الكتالوج',
+
+    // Showroom Gallery
+    'gallery_eyebrow' => 'معرض الأناقة',
+    'gallery_title' => 'إطلالة على فخامة المعرض وخيوط النسيج',
+    'gallery_subtitle' => 'لمحات مصورة تعكس ثراء التفاصيل ونعومة ملمس أقمشتنا.',
+
+    // CTA Banner
+    'cta_banner_title' => 'هل تبحث عن قماش مخصص لمناسبتك القادمة؟',
+    'cta_banner_subtitle' => 'فريقنا المتخصص في خدمة العملاء ومستشارو الأقمشة مستعدون لإرشادك وتحديد الخيار الأنسب لذوقك واحتياجك.',
+    'start_whatsapp_consult' => 'تحدث مباشرة مع مستشار الأقمشة',
+
+    // Product Card Elements
+    'luxury_textile' => 'قماش فاخر',
+    'inquire_on_whatsapp' => 'استفسر عبر واتساب',
+    'featured' => 'مميز',
+    'sku' => 'الكود',
+    'fabrics_count' => ':count أقمشة',
+    'no_products_yet' => 'لا توجد أقمشة مميزة معروضة حالياً في هذا القسم.',
+    'no_categories_yet' => 'لا توجد تصنيفات معروضة حالياً.',
+
+    // Footer
+    'about_brand' => 'عن سلطان الأقمشة',
+    'brand_description' => 'وجهتكم الأولى لأفخر الأقمشة الرجالية الصيفية والشتوية واليابانية والأوروبية المنتقاة بعناية فائقة لتلائم الذوق الرفيع.',
+    'quick_links' => 'روابط سريعة',
+    'explore' => 'استكشف المعرض',
+    'contact_info' => 'معلومات التواصل',
+    'address' => 'الموقع والمعرض',
+    'phone' => 'الهاتف',
+    'email' => 'البريد الإلكتروني',
+    'all_rights_reserved' => 'جميع الحقوق محفوظة.',
+    'crafted_with_elegance' => 'صُنعت بحرفية وأناقة لتعكس أرقى معاني الفخامة.',
+
+    // Breadcrumbs & Placeholders
+    'breadcrumb_home' => 'الرئيسية',
+    'under_construction' => 'صفحة قيد التطوير',
+    'page_placeholder_title' => 'مرحباً بكم في سلطان الأقمشة',
+    'page_placeholder_desc' => 'يجري حالياً تجهيز محتوى هذه الصفحة بعناية فائقة وفق معايير الهوية البصرية الجديدة.',
+    'back_to_home' => 'العودة إلى الصفحة الرئيسية',
+
+    // Content & Catalog (Existing preserved)
     'hero_title' => 'أثاث فاخر وأقمشة ملكية',
     'hero_subtitle' => 'صُنعت بشغف، وصُممت لتعكس أرقى معاني الفخامة.',
     'explore_catalog' => 'استكشف المنتجات',
     'contact_whatsapp' => 'استفسر عبر واتساب',
     'featured_products' => 'منتجات مميزة',
     'latest_collections' => 'أحدث المجموعات',
-    'categories' => 'التصنيفات',
     'all_products' => 'جميع المنتجات',
     'showroom_gallery' => 'معرض الصور',
     'product_sku' => 'كود المنتج',
@@ -20,4 +153,38 @@ return [
     'your_phone' => 'رقم الهاتف',
     'your_message' => 'نص الرسالة',
     'message_sent' => 'تم إرسال رسالتك بنجاح. سنتواصل معك في أقرب وقت.',
+
+    // Phase 06 Additions
+    'categories_browse_title' => 'تصفح تشكيلات الأقمشة حسب التصنيف',
+    'categories_browse_subtitle' => 'تصفح الأقمشة الفاخرة المصنفة حسب الاستخدام والموسم ونوع النسيج.',
+    'view_category_fabrics' => 'عرض أقمشة التصنيف',
+    'subcategories' => 'التصنيفات الفرعية',
+    'all_categories' => 'كافة التصنيفات',
+    'collections_browse_title' => 'المجموعات والتوليفات الحصرية',
+    'collections_browse_subtitle' => 'مجموعات استثنائية من أفخر أنواع الأقمشة تم انتقاؤها بعناية لتناسب أرقى المناسبات.',
+    'fabrics_in_collection' => 'أقمشة هذه المجموعة',
+    'no_products_in_collection' => 'لا توجد أقمشة معروضة في هذه المجموعة حالياً.',
+    'no_products_in_category' => 'لا توجد أقمشة معروضة في هذا التصنيف حالياً.',
+    'gallery_full_title' => 'معرض سلطان للأقمشة الفاخرة',
+    'gallery_full_subtitle' => 'شاهد تفاصيل الحياكة وملمس النسيج وأحدث ما يحتويه المعرض من إبداعات.',
+    'contact_us_title' => 'تواصل مع مستشاري سلطان للأقمشة',
+    'contact_us_subtitle' => 'نسعد باستقبال استفساراتكم وزيارتكم في معرضنا، أو تقديم الاستشارة الفورية عبر قنواتنا المعتمدة.',
+    'send_inquiry' => 'إرسال استفسار',
+    'subject' => 'موضوع الاستفسار',
+    'message_sent_successfully' => 'تم استلام استفسارك بنجاح! سيتواصل معك أحد مستشارينا في أقرب وقت.',
+    'contact_direct_whatsapp' => 'محادثة فورية مع المستشار',
+    'contact_direct_whatsapp_desc' => 'للحصول على رد فوري وتحديد كميات الأمتار المطلوبة ومعاينة العينات مباشرة.',
+    'store_location' => 'موقع المعرض',
+    'store_working_hours' => 'ساعات العمل الرسمية',
+    'working_hours_details' => 'السبت - الخميس: 9:00 صباحاً - 10:30 مساءً | الجمعة: 4:00 عصراً - 10:30 مساءً',
+    'about_story_title' => 'قصة شغف وأصالة تمتد لعقود',
+    'about_story_p1' => 'في سلطان للأقمشة، نؤمن بأن الثوب ليس مجرد رداء، بل هو هوية وأناقة وانعكاس لشخصية ترتقي فوق العادي. منذ انطلاقتنا، كرسنا جهودنا للبحث عن أنقى خيوط النسيج في أشهر المصانع العالمية في اليابان وسويسرا وإيطاليا وإنجلترا.',
+    'about_story_p2' => 'ننتقي كل طاقة قماش بعناية فائقة، مع مراعاة أدق معايير النعومة ومقاومة التجعد وثبات اللون، لنقدم لعملائنا في المملكة والخليج تجربة لا تُضاهى.',
+    'values_authenticity' => 'الأصالة المطلقة',
+    'values_authenticity_desc' => 'خامات طبيعية 100% مستوردة مباشرة من مصادرها الأصلية مع شهادات المنشأ المعتمدة.',
+    'values_craftsmanship' => 'دقة الانتقاء والفرز',
+    'values_craftsmanship_desc' => 'خبراء نسيج يفحصون كل قطعة لضمان خلوها من أي عيوب ومطابقتها للمواصفات الملكية.',
+    'values_service' => 'استشارة نسيجية مخصصة',
+    'values_service_desc' => 'نساعدك على اختيار نوع القماش والوزن المثالي للمناسبة وفصل السنة مع تحديد الأمتار بدقة.',
+    'page_last_updated' => 'آخر تحديث: :date',
 ];

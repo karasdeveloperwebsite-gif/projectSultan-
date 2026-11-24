@@ -1,45 +1,47 @@
-<div class="bg-white p-8 rounded-lg shadow-sm border border-gray-200">
-    <div class="flex justify-end mb-2">
+<div class="bg-white p-8 rounded-2xl shadow-sm border border-brand-sand">
+    <div class="flex justify-end mb-4">
         @if(current_locale() === 'ar')
-            <a href="{{ route('locale.switch', 'en') }}" class="text-xs px-2.5 py-1 rounded border border-gray-300 text-gray-700 hover:bg-gray-100 font-medium transition">
+            <a href="{{ route('locale.switch', 'en') }}" class="text-xs px-2.5 py-1 rounded-lg border border-brand-sand text-brand-charcoal hover:bg-brand-ivory font-bold transition">
                 English
             </a>
         @else
-            <a href="{{ route('locale.switch', 'ar') }}" class="text-xs px-2.5 py-1 rounded border border-gray-300 text-gray-700 hover:bg-gray-100 font-medium transition">
+            <a href="{{ route('locale.switch', 'ar') }}" class="text-xs px-2.5 py-1 rounded-lg border border-brand-sand text-brand-charcoal hover:bg-brand-ivory font-bold transition">
                 العربية
             </a>
         @endif
     </div>
 
     <div class="text-center mb-6">
-        <h2 class="text-2xl font-bold text-gray-900">{{ __('common.app_name') }}</h2>
-        <p class="text-sm text-gray-500 mt-1">{{ __('admin.admin_control_center') }}</p>
+        <div class="flex justify-center mb-3">
+            <x-brand-logo maxHeight="52px" maxWidth="220px" />
+        </div>
+        <p class="text-xs text-brand-charcoal/70 mt-1 font-medium">{{ __('admin.admin_control_center') }}</p>
     </div>
 
     <form wire:submit="authenticate" class="space-y-4">
         <div>
-            <label for="email" class="block text-xs font-semibold uppercase text-gray-700 tracking-wider">{{ __('admin.email_address') }}</label>
+            <label for="email" class="block text-xs font-bold uppercase tracking-wider text-brand-charcoal">{{ __('admin.email_address') }}</label>
             <input type="email" id="email" wire:model="email" autofocus dir="ltr"
-                   class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-slate-900">
-            @error('email') <span class="text-xs text-rose-600 mt-1 block">{{ $message }}</span> @enderror
+                   class="mt-1 block w-full px-3.5 py-2.5 border border-brand-sand rounded-lg text-sm bg-brand-ivory/30 focus:outline-none focus:ring-2 focus:ring-brand-copper/30 focus:border-brand-copper transition">
+            @error('email') <span class="text-xs text-rose-600 mt-1 block font-medium">{{ $message }}</span> @enderror
         </div>
 
         <div>
-            <label for="password" class="block text-xs font-semibold uppercase text-gray-700 tracking-wider">{{ __('admin.password') }}</label>
+            <label for="password" class="block text-xs font-bold uppercase tracking-wider text-brand-charcoal">{{ __('admin.password') }}</label>
             <input type="password" id="password" wire:model="password" dir="ltr"
-                   class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-slate-900">
-            @error('password') <span class="text-xs text-rose-600 mt-1 block">{{ $message }}</span> @enderror
+                   class="mt-1 block w-full px-3.5 py-2.5 border border-brand-sand rounded-lg text-sm bg-brand-ivory/30 focus:outline-none focus:ring-2 focus:ring-brand-copper/30 focus:border-brand-copper transition">
+            @error('password') <span class="text-xs text-rose-600 mt-1 block font-medium">{{ $message }}</span> @enderror
         </div>
 
-        <div class="flex items-center justify-between text-xs text-gray-600">
-            <label class="flex items-center">
-                <input type="checkbox" wire:model="remember" class="rounded border-gray-300 text-slate-900 focus:ring-slate-900">
-                <span class="ms-2">{{ __('admin.remember_me') }}</span>
+        <div class="flex items-center justify-between text-xs text-brand-charcoal/80">
+            <label class="flex items-center cursor-pointer">
+                <input type="checkbox" wire:model="remember" class="rounded border-brand-sand text-brand-copper focus:ring-brand-copper">
+                <span class="ms-2 font-medium">{{ __('admin.remember_me') }}</span>
             </label>
         </div>
 
         <button type="submit" wire:loading.attr="disabled"
-                class="w-full py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-slate-900 hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-slate-900 disabled:opacity-50 transition">
+                class="w-full py-2.5 px-4 border border-transparent rounded-lg shadow-xs text-sm font-bold text-white bg-brand-copper hover:bg-brand-copper-hover focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-copper disabled:opacity-50 transition">
             <span wire:loading.remove>{{ __('admin.sign_in') }}</span>
             <span wire:loading>{{ __('admin.signing_in') }}</span>
         </button>

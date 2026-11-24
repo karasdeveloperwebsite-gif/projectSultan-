@@ -11,12 +11,13 @@ class ExampleTest extends TestCase
     use RefreshDatabase;
 
     /**
-     * Unauthenticated guest visiting root route is redirected to login.
+     * Unauthenticated guest visiting root route is redirected to default localized home (/ar).
      */
-    public function test_guest_is_redirected_to_login_from_root(): void
+    public function test_guest_is_redirected_to_localized_home_from_root(): void
     {
         $response = $this->get('/');
-        $response->assertRedirect(route('login'));
+        $response->assertStatus(302);
+        $response->assertRedirect('/ar');
     }
 
     /**
