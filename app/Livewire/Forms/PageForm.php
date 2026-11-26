@@ -22,6 +22,10 @@ class PageForm extends Form
     public ?string $meta_description_ar = '';
     public ?string $meta_description_en = '';
     public string $status = 'published';
+    public bool $show_in_nav = false;
+    public int $sort_order = 0;
+    public ?int $slider_id = null;
+    public bool $show_slider = false;
 
     public function setPage(Page $page): void
     {
@@ -37,6 +41,10 @@ class PageForm extends Form
         $this->meta_description_ar = $page->meta_description_ar;
         $this->meta_description_en = $page->meta_description_en;
         $this->status = $page->status;
+        $this->show_in_nav = (bool) $page->show_in_nav;
+        $this->sort_order = (int) $page->sort_order;
+        $this->slider_id = $page->slider_id;
+        $this->show_slider = (bool) $page->show_slider;
     }
 
     public function rules(): array
@@ -55,6 +63,10 @@ class PageForm extends Form
             'meta_description_en' => ['nullable', 'string'],
             'meta_description_ar' => ['nullable', 'string'],
             'status' => ['required', 'in:published,draft'],
+            'show_in_nav' => ['boolean'],
+            'sort_order' => ['integer', 'min:0'],
+            'slider_id' => ['nullable', 'exists:sliders,id'],
+            'show_slider' => ['boolean'],
         ];
     }
 
@@ -104,6 +116,10 @@ class PageForm extends Form
             'meta_description_en' => $this->meta_description_en,
             'status' => $this->status,
             'published_at' => $this->status === 'published' ? now() : null,
+            'show_in_nav' => $this->show_in_nav,
+            'sort_order' => $this->sort_order,
+            'slider_id' => $this->slider_id,
+            'show_slider' => $this->show_slider,
         ]);
 
         $this->reset();
@@ -135,6 +151,10 @@ class PageForm extends Form
             'meta_description_en' => $this->meta_description_en,
             'status' => $this->status,
             'published_at' => $publishedAt,
+            'show_in_nav' => $this->show_in_nav,
+            'sort_order' => $this->sort_order,
+            'slider_id' => $this->slider_id,
+            'show_slider' => $this->show_slider,
         ]);
 
         $this->reset();

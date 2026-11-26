@@ -41,9 +41,10 @@ class PagePolicy
 
     /**
      * Determine whether the user can delete the page.
+     * System pages like Home cannot be deleted.
      */
     public function delete(User $user, Page $page): bool
     {
-        return $user->isAdmin();
+        return $user->isAdmin() && $page->canBeDeleted();
     }
 }

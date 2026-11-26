@@ -97,6 +97,9 @@
     {{-- Global Site Footer --}}
     <x-frontend.footer />
 
+    {{-- Luxury Floating Contact Button --}}
+    <x-frontend.floating-contact-button />
+
     @livewireScripts
     @stack('scripts')
 </body>

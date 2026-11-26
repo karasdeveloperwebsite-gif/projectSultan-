@@ -200,4 +200,25 @@ class FrontendHomepageTest extends TestCase
         $responseEn->assertStatus(200);
         $responseEn->assertSee('lang="en"', false);
     }
+
+    /**
+     * Homepage renders the redesigned editorial CTA section with official Sultan portrait.
+     */
+    public function test_homepage_renders_editorial_cta_section_with_official_portrait(): void
+    {
+        $responseAr = $this->get('/ar');
+        $responseAr->assertStatus(200);
+        $responseAr->assertSee('https://res.cloudinary.com/uyy2g9kj/image/upload/v1795719413/Crowned_Sultan_Fabrics_Portrait.png', false);
+        $responseAr->assertSee('أناقة تليق بك... وتفاصيل تصنع الفرق');
+        $responseAr->assertSee('اكتشف عالم سلطان الأقمشة، حيث تلتقي جودة الخامات مع أصالة التصميم');
+        $responseAr->assertSee('اكتشف مجموعتنا');
+        $responseAr->assertSee('A SULTAN STORY');
+
+        $responseEn = $this->get('/en');
+        $responseEn->assertStatus(200);
+        $responseEn->assertSee('https://res.cloudinary.com/uyy2g9kj/image/upload/v1795719413/Crowned_Sultan_Fabrics_Portrait.png', false);
+        $responseEn->assertSee('Made to move with you.');
+        $responseEn->assertSee('EXPLORE THE COLLECTION');
+        $responseEn->assertSee('A SULTAN STORY');
+    }
 }

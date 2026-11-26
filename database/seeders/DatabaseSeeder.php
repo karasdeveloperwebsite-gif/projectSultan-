@@ -303,6 +303,24 @@ class DatabaseSeeder extends Seeder
 
         // 8. Core CMS Pages
         Page::create([
+            'system_key' => 'home',
+            'title_ar' => 'الصفحة الرئيسية',
+            'title_en' => 'Home Page',
+            'slug_ar' => 'home-ar',
+            'slug_en' => 'home',
+            'content_ar' => '<p>سلطان الأقمشة — صرح رائد لأفخر المنسوجات والأقمشة الرجالية الراقية.</p>',
+            'content_en' => '<p>Sultan Fabrics — The premier destination for fine royal menswear textiles.</p>',
+            'meta_title_ar' => 'سلطان الأقمشة — أفخر المنسوجات والأقمشة الرجالية',
+            'meta_title_en' => 'Sultan Fabrics — Luxury Fine Textiles',
+            'status' => 'published',
+            'published_at' => now(),
+            'show_in_nav' => true,
+            'sort_order' => 1,
+            'show_slider' => true,
+        ]);
+
+        Page::create([
+            'system_key' => 'about',
             'title_ar' => 'من نحن — سلطان الأقمشة',
             'title_en' => 'About Us — Sultan Fabrics',
             'slug_ar' => 'about-us-ar',
@@ -315,9 +333,12 @@ class DatabaseSeeder extends Seeder
             'meta_description_en' => 'Discover the heritage of Sultan Fabrics and our commitment to luxury textile excellence.',
             'status' => 'published',
             'published_at' => now(),
+            'show_in_nav' => true,
+            'sort_order' => 2,
         ]);
 
         Page::create([
+            'system_key' => 'size_guide',
             'title_ar' => 'دليل المقاسات والأقمشة',
             'title_en' => 'Fabric & Size Guide',
             'slug_ar' => 'size-guide-ar',
@@ -328,6 +349,56 @@ class DatabaseSeeder extends Seeder
             'meta_title_en' => 'Fabric & Size Guide | Sultan Fabrics',
             'status' => 'published',
             'published_at' => now(),
+            'show_in_nav' => true,
+            'sort_order' => 3,
+        ]);
+
+        Page::create([
+            'system_key' => 'contact',
+            'title_ar' => 'تواصل معنا',
+            'title_en' => 'Contact Us',
+            'slug_ar' => 'contact-us-ar',
+            'slug_en' => 'contact-us',
+            'content_ar' => '<p>نسعد باستقبال استفساراتكم وزيارتكم في معرضنا، أو تقديم الاستشارة الفورية عبر قنواتنا المعتمدة.</p>',
+            'content_en' => '<p>We welcome your showroom visits, inquiries, and bespoke consultations.</p>',
+            'meta_title_ar' => 'اتصل بنا | سلطان الأقمشة',
+            'meta_title_en' => 'Contact Us | Sultan Fabrics',
+            'status' => 'published',
+            'published_at' => now(),
+            'show_in_nav' => true,
+            'sort_order' => 4,
+        ]);
+
+        Page::create([
+            'system_key' => 'privacy_policy',
+            'title_ar' => 'سياسة الخصوصية',
+            'title_en' => 'Privacy Policy',
+            'slug_ar' => 'privacy-policy-ar',
+            'slug_en' => 'privacy-policy',
+            'content_ar' => '<p>نلتزم في سلطان الأقمشة بحماية خصوصية عملائنا وسرية بياناتهم وفق أعلى معايير الأمان المعتمدة.</p>',
+            'content_en' => '<p>At Sultan Fabrics, we are committed to safeguarding our clients\' privacy and data integrity.</p>',
+            'meta_title_ar' => 'سياسة الخصوصية | سلطان الأقمشة',
+            'meta_title_en' => 'Privacy Policy | Sultan Fabrics',
+            'status' => 'published',
+            'published_at' => now(),
+            'show_in_nav' => false,
+            'sort_order' => 5,
+        ]);
+
+        Page::create([
+            'system_key' => 'terms_conditions',
+            'title_ar' => 'الشروط والأحكام',
+            'title_en' => 'Terms & Conditions',
+            'slug_ar' => 'terms-conditions-ar',
+            'slug_en' => 'terms-conditions',
+            'content_ar' => '<p>الشروط والأحكام العامة المنظمة للتعاملات وطلب الأقمشة والاستشارات وضمانات الجودة في سلطان الأقمشة.</p>',
+            'content_en' => '<p>Terms and conditions governing purchases, meterage orders, and fabric authenticity guarantees.</p>',
+            'meta_title_ar' => 'الشروط والأحكام | سلطان الأقمشة',
+            'meta_title_en' => 'Terms & Conditions | Sultan Fabrics',
+            'status' => 'published',
+            'published_at' => now(),
+            'show_in_nav' => false,
+            'sort_order' => 6,
         ]);
 
         // 9. Gallery Items
@@ -344,5 +415,8 @@ class DatabaseSeeder extends Seeder
             'external_url' => 'https://images.unsplash.com/photo-1558769132-cb1aea458c5e?w=800&auto=format&fit=crop&q=80',
             'is_primary' => true,
         ]);
+
+        // 10. Dynamic Page Sections
+        $this->call(PageSectionSeeder::class);
     }
 }

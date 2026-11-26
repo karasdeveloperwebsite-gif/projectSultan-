@@ -3,7 +3,12 @@
 namespace App\Livewire\Admin\Pages;
 
 use App\Livewire\Forms\PageForm;
+use App\Models\Category;
+use App\Models\Collection as MarketingCollection;
 use App\Models\Page;
+use App\Models\PageSection;
+use App\Models\Slider;
+use Illuminate\Support\Str;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -15,11 +20,45 @@ class PageEdit extends Component
     public PageForm $form;
     public Page $page;
 
+    // Active Tab: 'builder', 'settings', 'seo', 'content'
+    public string $activeTab = 'builder';
+
+    // Section Modal & Editing State
+    public bool $showSectionModal = false;
+    public bool $showDeleteSectionModal = false;
+    public ?int $editingSectionId = null;
+    public ?int $deletingSectionId = null;
+
+    // Section Form Fields
+    public string $sectionType = PageSection::TYPE_INTRODUCTION;
+    public string $sectionKey = '';
+    public string $sectionTitleAr = '';
+    public string $sectionTitleEn = '';
+    public string $sectionSubtitleAr = '';
+    public string $sectionSubtitleEn = '';
+    public string $sectionContentAr = '';
+    public string $sectionContentEn = '';
+    public array $sectionConfig = [];
+    public bool $sectionIsActive = true;
+    public int $sectionSortOrder = 0;
+
     public function mount(Page $page): void
     {
         $this->authorize('update', $page);
         $this->page = $page;
         $this->form->setPage($this->page);
+
+        $requestedTab = request()->query('tab');
+        if (in_array($requestedTab, ['builder', 'settings', 'seo', 'content'], true)) {
+            $this->activeTab = $requestedTab;
+        }
+    }
+
+    public function setTab(string $tab): void
+    {
+        if (in_array($tab, ['builder', 'settings', 'seo', 'content'], true)) {
+            $this->activeTab = $tab;
+        }
     }
 
     public function save(bool $continue = false)
@@ -37,12 +76,359 @@ class PageEdit extends Component
         return redirect()->route('admin.pages');
     }
 
+    // ==========================================
+    // Page Section Builder Actions
+    // ==========================================
+
+    public function openAddSectionModal(?string $type = null): void
+    {
+        $this->authorize('update', $this->page);
+        $this->resetValidation();
+
+        $this->editingSectionId = null;
+        $this->sectionType = $type ?: PageSection::TYPE_INTRODUCTION;
+        $this->sectionKey = 'sec_' . Str::lower(Str::random(6));
+        $this->sectionTitleAr = '';
+        $this->sectionTitleEn = '';
+        $this->sectionSubtitleAr = '';
+        $this->sectionSubtitleEn = '';
+        $this->sectionContentAr = '';
+        $this->sectionContentEn = '';
+        $this->sectionIsActive = true;
+        $this->sectionSortOrder = ($this->page->sections()->max('sort_order') ?? 0) + 1;
+        $this->sectionConfig = $this->getDefaultConfigForType($this->sectionType);
+
+        $this->showSectionModal = true;
+    }
+
+    public function changeSectionType(string $type): void
+    {
+        $this->sectionType = $type;
+        if (! $this->editingSectionId) {
+            $this->sectionConfig = $this->getDefaultConfigForType($type);
+        }
+    }
+
+    public function editSection(int $id): void
+    {
+        $this->authorize('update', $this->page);
+        $this->resetValidation();
+
+        $section = $this->page->sections()->findOrFail($id);
+
+        $this->editingSectionId = $section->id;
+        $this->sectionType = $section->type;
+        $this->sectionKey = $section->section_key;
+        $this->sectionTitleAr = (string) $section->title_ar;
+        $this->sectionTitleEn = (string) $section->title_en;
+        $this->sectionSubtitleAr = (string) $section->subtitle_ar;
+        $this->sectionSubtitleEn = (string) $section->subtitle_en;
+        $this->sectionContentAr = (string) $section->content_ar;
+        $this->sectionContentEn = (string) $section->content_en;
+        $this->sectionConfig = is_array($section->configuration) ? $section->configuration : $this->getDefaultConfigForType($section->type);
+        $this->sectionIsActive = (bool) $section->is_active;
+        $this->sectionSortOrder = (int) $section->sort_order;
+
+        $this->showSectionModal = true;
+    }
+
+    public function closeSectionModal(): void
+    {
+        $this->showSectionModal = false;
+        $this->editingSectionId = null;
+        $this->resetValidation();
+    }
+
+    public function saveSection(): void
+    {
+        $this->authorize('update', $this->page);
+
+        $allowedTypes = array_keys(PageSection::typeLabels());
+        $idIgnore = $this->editingSectionId ? ',' . $this->editingSectionId : '';
+
+        $this->validate([
+            'sectionType' => ['required', 'string', 'in:' . implode(',', $allowedTypes)],
+            'sectionKey' => ['required', 'string', 'max:80', 'regex:/^[a-z0-9_-]+$/i', 'unique:page_sections,section_key' . $idIgnore],
+            'sectionTitleAr' => ['required', 'string', 'max:191'],
+            'sectionTitleEn' => ['required', 'string', 'max:191'],
+            'sectionSubtitleAr' => ['nullable', 'string', 'max:255'],
+            'sectionSubtitleEn' => ['nullable', 'string', 'max:255'],
+            'sectionContentAr' => ['nullable', 'string'],
+            'sectionContentEn' => ['nullable', 'string'],
+            'sectionIsActive' => ['boolean'],
+            'sectionSortOrder' => ['integer', 'min:0'],
+        ]);
+
+        $data = [
+            'page_id' => $this->page->id,
+            'section_key' => $this->sectionKey,
+            'type' => $this->sectionType,
+            'title_ar' => $this->sectionTitleAr,
+            'title_en' => $this->sectionTitleEn,
+            'subtitle_ar' => $this->sectionSubtitleAr,
+            'subtitle_en' => $this->sectionSubtitleEn,
+            'content_ar' => $this->sectionContentAr,
+            'content_en' => $this->sectionContentEn,
+            'configuration' => $this->sectionConfig,
+            'is_active' => $this->sectionIsActive,
+            'sort_order' => $this->sectionSortOrder,
+        ];
+
+        if ($this->editingSectionId) {
+            $section = $this->page->sections()->findOrFail($this->editingSectionId);
+            $section->update($data);
+            session()->flash('section_message', 'تم تحديث القسم بنجاح / Section updated successfully.');
+        } else {
+            $this->page->sections()->create($data);
+            session()->flash('section_message', 'تم إنشاء وإضافة القسم للصفحة بنجاح / Section created successfully.');
+        }
+
+        $this->closeSectionModal();
+    }
+
+    public function toggleSectionActive(int $id): void
+    {
+        $this->authorize('update', $this->page);
+        $section = $this->page->sections()->findOrFail($id);
+        $section->update(['is_active' => ! $section->is_active]);
+    }
+
+    public function moveSectionUp(int $id): void
+    {
+        $this->authorize('update', $this->page);
+        $current = $this->page->sections()->findOrFail($id);
+        $previous = $this->page->sections()
+            ->where('sort_order', '<', $current->sort_order)
+            ->orderBy('sort_order', 'desc')
+            ->first();
+
+        if ($previous) {
+            $prevOrder = $previous->sort_order;
+            $previous->update(['sort_order' => $current->sort_order]);
+            $current->update(['sort_order' => $prevOrder]);
+        }
+    }
+
+    public function moveSectionDown(int $id): void
+    {
+        $this->authorize('update', $this->page);
+        $current = $this->page->sections()->findOrFail($id);
+        $next = $this->page->sections()
+            ->where('sort_order', '>', $current->sort_order)
+            ->orderBy('sort_order', 'asc')
+            ->first();
+
+        if ($next) {
+            $nextOrder = $next->sort_order;
+            $next->update(['sort_order' => $current->sort_order]);
+            $current->update(['sort_order' => $nextOrder]);
+        }
+    }
+
+    public function confirmDeleteSection(int $id): void
+    {
+        $this->deletingSectionId = $id;
+        $this->showDeleteSectionModal = true;
+    }
+
+    public function deleteSection(): void
+    {
+        $this->authorize('update', $this->page);
+        if ($this->deletingSectionId) {
+            $section = $this->page->sections()->findOrFail($this->deletingSectionId);
+            $section->delete();
+            $this->deletingSectionId = null;
+            $this->showDeleteSectionModal = false;
+            session()->flash('section_message', 'تم حذف القسم بنجاح / Section deleted successfully.');
+        }
+    }
+
+    // ==========================================
+    // Dynamic Repeater Helpers
+    // ==========================================
+
+    public function addCounterItem(): void
+    {
+        if (! isset($this->sectionConfig['items']) || ! is_array($this->sectionConfig['items'])) {
+            $this->sectionConfig['items'] = [];
+        }
+        $this->sectionConfig['items'][] = [
+            'number' => '50+',
+            'label_ar' => 'عنصر جديد',
+            'label_en' => 'New Metric',
+            'icon' => '✨',
+        ];
+    }
+
+    public function removeCounterItem(int $index): void
+    {
+        if (isset($this->sectionConfig['items'][$index])) {
+            unset($this->sectionConfig['items'][$index]);
+            $this->sectionConfig['items'] = array_values($this->sectionConfig['items']);
+        }
+    }
+
+    public function addSourcingBadge(): void
+    {
+        if (! isset($this->sectionConfig['badges']) || ! is_array($this->sectionConfig['badges'])) {
+            $this->sectionConfig['badges'] = [];
+        }
+        $this->sectionConfig['badges'][] = [
+            'country_ar' => '',
+            'country_en' => '',
+            'flag' => '🌐',
+            'desc_ar' => '',
+            'desc_en' => '',
+        ];
+    }
+
+    public function removeSourcingBadge(int $index): void
+    {
+        if (isset($this->sectionConfig['badges'][$index])) {
+            unset($this->sectionConfig['badges'][$index]);
+            $this->sectionConfig['badges'] = array_values($this->sectionConfig['badges']);
+        }
+    }
+
+    public function addPillar(): void
+    {
+        if (! isset($this->sectionConfig['pillars']) || ! is_array($this->sectionConfig['pillars'])) {
+            $this->sectionConfig['pillars'] = [];
+        }
+        $this->sectionConfig['pillars'][] = [
+            'title_ar' => '',
+            'title_en' => '',
+            'desc_ar' => '',
+            'desc_en' => '',
+            'icon' => '🛡️',
+        ];
+    }
+
+    public function removePillar(int $index): void
+    {
+        if (isset($this->sectionConfig['pillars'][$index])) {
+            unset($this->sectionConfig['pillars'][$index]);
+            $this->sectionConfig['pillars'] = array_values($this->sectionConfig['pillars']);
+        }
+    }
+
+    protected function getDefaultConfigForType(string $type): array
+    {
+        return match ($type) {
+            PageSection::TYPE_INTRODUCTION => [
+                'image_url' => '',
+                'button_text_ar' => 'اكتشف المزيد',
+                'button_text_en' => 'Discover More',
+                'button_url' => '#',
+                'layout' => 'image_right',
+                'background_style' => 'ivory',
+            ],
+            PageSection::TYPE_COUNTER => [
+                'items' => [
+                    ['number' => '25+', 'label_ar' => 'عاماً من التراث والريادة', 'label_en' => 'Years of Heritage', 'icon' => '⏳'],
+                    ['number' => '100%', 'label_ar' => 'أصواف وأقطان طبيعية فاخرة', 'label_en' => 'Pure Natural Fibers', 'icon' => '🧵'],
+                    ['number' => '400+', 'label_ar' => 'توليفة نسيج حصرية', 'label_en' => 'Exclusive Textures', 'icon' => '✨'],
+                    ['number' => '15K+', 'label_ar' => 'عميل نخبة في الخليج ومصر', 'label_en' => 'VIP Clients', 'icon' => '👑'],
+                ],
+            ],
+            PageSection::TYPE_OUR_STORY => [
+                'badges' => [
+                    ['country_ar' => 'اليابان', 'country_en' => 'Japan', 'flag' => '🇯🇵', 'desc_ar' => 'أقطان وتترون فاخر', 'desc_en' => 'Cotton & Tetron'],
+                    ['country_ar' => 'سويسرا', 'country_en' => 'Switzerland', 'flag' => '🇨🇭', 'desc_ar' => 'قطن ناعم معالج', 'desc_en' => 'Treated Soft Cottons'],
+                    ['country_ar' => 'إيطاليا', 'country_en' => 'Italy', 'flag' => '🇮🇹', 'desc_ar' => 'كتان وصوف ملكي', 'desc_en' => 'Royal Wool & Linen'],
+                    ['country_ar' => 'إنجلترا', 'country_en' => 'England', 'flag' => '🇬🇧', 'desc_ar' => 'أصواف شتوية راقية', 'desc_en' => 'Classic Winter Wool'],
+                ],
+                'history_year' => '1998',
+            ],
+            PageSection::TYPE_VISION_MISSION => [
+                'vision_ar' => '',
+                'vision_en' => '',
+                'mission_ar' => '',
+                'mission_en' => '',
+                'values_ar' => '',
+                'values_en' => '',
+            ],
+            PageSection::TYPE_WHY_CHOOSE_US => [
+                'pillars' => [
+                    [
+                        'title_ar' => 'أصالة النسيج ومصادر معتمدة',
+                        'title_en' => 'Textile Authenticity',
+                        'desc_ar' => 'نستورد أفخر الخيوط مباشرة من أقدم مصانع الحياكة في أوروبا وآسيا.',
+                        'desc_en' => 'Direct imports from heritage mills across Europe and Asia.',
+                        'icon' => '🛡️',
+                    ],
+                    [
+                        'title_ar' => 'حرفية وتفصيل ملكي',
+                        'title_en' => 'Master Craftsmanship',
+                        'desc_ar' => 'أقمشة منتقاة بعناية تلائم أرقى درجات التفصيل والدشداشة والبدل الرسمية.',
+                        'desc_en' => 'Curated for the finest bespoke tailoring and traditional robes.',
+                        'icon' => '✨',
+                    ],
+                    [
+                        'title_ar' => 'استشارة نسيج شخصية',
+                        'title_en' => 'Personal Fabric Consultation',
+                        'desc_ar' => 'فريق خبراء يساعدك على انتقاء الوزن والنسيج واللون الأنسب لكل مناسبة.',
+                        'desc_en' => 'Expert advisors guide your selection of weight, weave, and drape.',
+                        'icon' => '👑',
+                    ],
+                ],
+            ],
+            PageSection::TYPE_HERO_SLIDER => [
+                'slider_id' => $this->page->slider_id,
+                'autoplay' => true,
+                'interval_ms' => 5000,
+                'full_width' => true,
+            ],
+            PageSection::TYPE_GALLERY => [
+                'limit' => 6,
+                'columns' => 3,
+            ],
+            PageSection::TYPE_FEATURED_CATEGORIES => [
+                'limit' => 6,
+                'columns' => 3,
+            ],
+            PageSection::TYPE_FEATURED_COLLECTIONS => [
+                'limit' => 4,
+                'columns' => 2,
+            ],
+            PageSection::TYPE_FEATURED_PRODUCTS => [
+                'limit' => 8,
+                'columns' => 4,
+                'category_id' => null,
+            ],
+            PageSection::TYPE_CTA => [
+                'button_text_ar' => 'استشر خبير النسيج عبر واتساب',
+                'button_text_en' => 'Consult Fabric Expert via WhatsApp',
+                'whatsapp_message' => 'مرحباً، أود استشارة خبير الأقمشة لدى سلطان الأقمشة.',
+                'showroom_url' => '/ar/contact',
+                'showroom_text_ar' => 'زيارة المعرض',
+                'showroom_text_en' => 'Visit Showroom',
+            ],
+            PageSection::TYPE_CUSTOM_CONTENT => [
+                'html' => '',
+                'boxed' => true,
+            ],
+            default => [],
+        };
+    }
+
     public function render()
     {
+        $sections = $this->page->sections()->ordered()->get();
+        $sliders = Slider::active()->ordered()->get();
+        $categories = Category::active()->root()->ordered()->get();
+        $collections = MarketingCollection::published()->ordered()->get();
+        $typeLabels = PageSection::typeLabels();
+
         return view('livewire.admin.pages.page-form', [
             'isEditing' => true,
             'page' => $this->page,
             'heading' => __('admin.edit_page'),
+            'sections' => $sections,
+            'sliders' => $sliders,
+            'categories' => $categories,
+            'collections' => $collections,
+            'typeLabels' => $typeLabels,
         ]);
     }
 }

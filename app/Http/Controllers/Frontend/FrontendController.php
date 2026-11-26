@@ -10,6 +10,7 @@ use App\Models\HomeSection;
 use App\Models\Page;
 use App\Models\Product;
 use App\Models\Slider;
+use App\Services\HomeSectionService;
 use Illuminate\View\View;
 
 class FrontendController extends Controller
@@ -17,22 +18,26 @@ class FrontendController extends Controller
     /**
      * Display the dynamic localized homepage.
      */
-    public function home(): View
+    public function home(HomeSectionService $sectionService): View
     {
         $sliders = Slider::active()->ordered()->get();
         $categories = Category::where('is_active', true)->withCount('products')->orderBy('sort_order')->take(8)->get();
         $collections = Collection::published()->featured()->ordered()->with('media')->take(4)->get();
         $featuredProducts = Product::published()->featured()->with(['category', 'media'])->ordered()->take(8)->get();
+        $latestProducts = Product::published()->latest()->with(['category', 'media'])->take(8)->get();
         $gallery = GalleryItem::active()->ordered()->with('media')->take(6)->get();
         $sections = HomeSection::active()->ordered()->get();
+        $renderableSections = $sectionService->getRenderableSections();
 
         return view('frontend.home', [
             'sliders' => $sliders,
             'categories' => $categories,
             'collections' => $collections,
             'featuredProducts' => $featuredProducts,
+            'latestProducts' => $latestProducts,
             'gallery' => $gallery,
             'sections' => $sections,
+            'renderableSections' => $renderableSections,
         ]);
     }
 
@@ -41,7 +46,14 @@ class FrontendController extends Controller
      */
     public function about(): View
     {
-        return view('frontend.about');
+        $page = Page::published()
+            ->where('system_key', Page::SYSTEM_ABOUT)
+            ->with(['activeSections', 'slider.media'])
+            ->first();
+
+        return view('frontend.about', [
+            'page' => $page,
+        ]);
     }
 
     /**
@@ -195,7 +207,7 @@ class FrontendController extends Controller
     {
         $page = Page::published()
             ->bySlug($slug)
-            ->with('media')
+            ->with(['media', 'activeSections', 'slider.media'])
             ->firstOrFail();
 
         return view('frontend.pages.show', [

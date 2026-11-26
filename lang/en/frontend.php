@@ -187,4 +187,9 @@ return [
     'values_service' => 'Bespoke Consultation',
     'values_service_desc' => 'Guiding you to select the ideal weight, drape, and meterage for every season.',
     'page_last_updated' => 'Last updated: :date',
+    'view_details' => 'View Details',
+    'cta_banner_title' => 'The Right Garment Begins with the Right Fabric.',
+    'cta_banner_subtitle' => 'Our specialist consultants are ready to assist you in selecting the ideal weave and calculating exact meterage for your bespoke tailoring.',
+    'why_sultan_title' => 'Why The Connoisseurs Choose Sultan Fabrics',
+    'why_sultan_subtitle' => 'Uncompromising Royal Standards in Curating Premier Textiles',
 ];
