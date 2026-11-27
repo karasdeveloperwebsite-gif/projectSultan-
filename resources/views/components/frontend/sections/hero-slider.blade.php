@@ -5,14 +5,17 @@
     $autoplay = $data['autoplay'] ?? true;
     $intervalMs = $data['interval_ms'] ?? 6000;
     $siteName = \App\Models\Setting::get('site_name', current_locale() === 'ar' ? 'سلطان الأقمشة' : 'Sultan Fabrics');
-    $whatsAppUrl = whatsapp_url();
 @endphp
 
 @if($sliders->isNotEmpty())
+    {{-- ========================================================================= --}}
+    {{-- 1. PREMIUM HERO SLIDER (CRYSTAL-CLEAR IMAGES, BACKEND-ONLY TEXT)           --}}
+    {{-- ========================================================================= --}}
     <section x-data="{
                 activeSlide: 0,
                 totalSlides: {{ $sliders->count() }},
                 interval: null,
+                touchStartX: 0,
                 startAutoPlay() {
                     if ({{ $autoplay ? 'true' : 'false' }} && this.totalSlides > 1) {
                         this.interval = setInterval(() => { this.nextSlide(); }, {{ $intervalMs }});
@@ -26,86 +29,106 @@
                 },
                 prevSlide() {
                     this.activeSlide = (this.activeSlide - 1 + this.totalSlides) % this.totalSlides;
+                },
+                handleTouchStart(e) {
+                    this.touchStartX = e.touches[0].clientX;
+                },
+                handleTouchEnd(e) {
+                    let diff = this.touchStartX - e.changedTouches[0].clientX;
+                    if (Math.abs(diff) > 40) {
+                        {{ current_locale() === 'ar' ? 'diff < 0 ? this.nextSlide() : this.prevSlide()' : 'diff > 0 ? this.nextSlide() : this.prevSlide()' }};
+                    }
                 }
              }"
              x-init="startAutoPlay()"
              @mouseenter="stopAutoPlay()"
              @mouseleave="startAutoPlay()"
-             class="relative overflow-hidden bg-[#2B231D] text-white">
+             @touchstart.passive="handleTouchStart($event)"
+             @touchend.passive="handleTouchEnd($event)"
+             class="relative overflow-hidden bg-[#1A1410] text-white select-none">
 
-        {{-- Slides Wrapper (Flush below header) --}}
-        <div class="relative min-h-[520px] md:min-h-[620px] lg:min-h-[680px] flex items-center">
+        {{-- Slides Carousel Container --}}
+        <div class="relative min-h-[500px] sm:min-h-[580px] lg:min-h-[660px] xl:min-h-[720px] flex items-center">
             @foreach($sliders as $index => $slider)
+                @php
+                    $hasContent = !empty($slider->title) || !empty($slider->subtitle) || !empty($slider->button_text);
+                @endphp
                 <div x-show="activeSlide === {{ $index }}"
-                     x-transition:enter="transition ease-out duration-700"
-                     x-transition:enter-start="opacity-0 scale-102"
+                     x-transition:enter="transition ease-out duration-800"
+                     x-transition:enter-start="opacity-0 scale-[1.02]"
                      x-transition:enter-end="opacity-100 scale-100"
-                     x-transition:leave="transition ease-in duration-500"
+                     x-transition:leave="transition ease-in duration-600"
                      x-transition:leave-start="opacity-100 scale-100"
-                     x-transition:leave-end="opacity-0 scale-98"
+                     x-transition:leave-end="opacity-0 scale-[0.99]"
                      class="absolute inset-0 w-full h-full"
                      style="{{ $index === 0 ? '' : 'display: none;' }}">
 
-                    {{-- Background Image with Luxury Vignette --}}
+                    {{-- Original Image Display (100% Unobscured & Crystal Clear) --}}
                     @if($slider->image_url)
                         <img src="{{ $slider->image_url }}"
                              alt="{{ $slider->title ?? $siteName }}"
-                             class="w-full h-full object-cover select-none">
-                        <div class="absolute inset-0 bg-gradient-to-r rtl:bg-gradient-to-l from-[#2B231D]/95 via-[#2B231D]/80 to-[#2B231D]/30"></div>
-                        <div class="absolute inset-0 bg-gradient-to-t from-[#2B231D] via-transparent to-black/30"></div>
+                             class="w-full h-full object-cover object-center md:object-[center_20%] select-none"
+                             loading="{{ $index === 0 ? 'eager' : 'lazy' }}">
+
+                        {{-- Subtle Directional Gradient ONLY when backend text actually exists --}}
+                        @if($hasContent)
+                            <div class="absolute inset-0 ltr:bg-gradient-to-r ltr:from-black/55 ltr:via-black/20 ltr:to-transparent rtl:bg-gradient-to-l rtl:from-black/55 rtl:via-black/20 rtl:to-transparent pointer-events-none"></div>
+                            <div class="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-black/40 via-transparent to-transparent pointer-events-none"></div>
+                        @endif
                     @else
+                        {{-- Luxury Texture Fallback --}}
                         <div class="w-full h-full bg-gradient-to-br from-[#2B231D] via-[#3B3029] to-[#1C1613]"></div>
                     @endif
 
-                    {{-- Slide Content --}}
-                    <div class="absolute inset-0 flex items-center">
-                        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full py-16">
-                            <div class="max-w-2xl space-y-6 text-start">
-                                <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-[#E9DDCC] text-xs font-bold uppercase tracking-wider">
-                                    <span class="w-2 h-2 rounded-full bg-[#A85F3D]"></span>
-                                    <span>{{ __('frontend.hero_badge') }}</span>
-                                </div>
+                    {{-- Slide Content: ONLY Rendered if Provided by Backend (No Hardcoded Fallback Text) --}}
+                    @if($hasContent)
+                        <div class="absolute inset-0 flex items-center pointer-events-none">
+                            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full py-12 sm:py-16">
+                                <div class="max-w-2xl space-y-4 sm:space-y-5 text-start pointer-events-auto">
+                                    
+                                    {{-- Brand Identity Tag --}}
+                                    <div class="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-black/25 backdrop-blur-md border border-white/20 text-[#E9DDCC] text-xs font-bold tracking-wider shadow-sm">
+                                        <span class="w-2 h-2 rounded-full bg-[#A85F3D] animate-pulse"></span>
+                                        <span class="font-bold text-white">{{ $siteName }}</span>
+                                    </div>
 
-                                <h1 class="text-3xl sm:text-5xl lg:text-6xl font-black text-[#FAF7F1] leading-[1.15] tracking-tight drop-shadow-sm">
-                                    {{ $slider->title ?: __('frontend.hero_headline_1') }}
-                                </h1>
+                                    {{-- Main Headline from Backend --}}
+                                    @if(!empty($slider->title))
+                                        <h1 class="text-3xl sm:text-5xl lg:text-6xl font-black text-[#FAF7F1] leading-[1.2] tracking-tight drop-shadow-[0_2px_12px_rgba(0,0,0,0.6)]">
+                                            {{ $slider->title }}
+                                        </h1>
+                                    @endif
 
-                                @if($slider->subtitle)
-                                    <p class="text-sm sm:text-lg text-[#E9DDCC] leading-relaxed max-w-xl font-normal">
-                                        {{ $slider->subtitle }}
-                                    </p>
-                                @endif
+                                    {{-- Subtitle from Backend --}}
+                                    @if(!empty($slider->subtitle))
+                                        <p class="text-sm sm:text-base lg:text-lg text-[#FAF7F1]/90 leading-relaxed max-w-xl font-normal drop-shadow-[0_1px_6px_rgba(0,0,0,0.5)]">
+                                            {{ $slider->subtitle }}
+                                        </p>
+                                    @endif
 
-                                <div class="flex flex-wrap items-center gap-3.5 pt-3">
-                                    <a href="{{ $slider->button_url ?: route('frontend.products.index') }}"
-                                       class="px-8 py-4 rounded-xl bg-[#A85F3D] hover:bg-[#935133] text-white text-xs sm:text-sm font-bold shadow-lg hover:shadow-xl transition transform hover:-translate-y-0.5">
-                                        {{ $slider->button_text ?: __('frontend.explore_fabrics') }}
-                                    </a>
-
-                                    @if($whatsAppUrl)
-                                        <a href="{{ $whatsAppUrl }}"
-                                           target="_blank"
-                                           rel="noopener noreferrer"
-                                           class="px-7 py-4 rounded-xl bg-white/95 hover:bg-white text-[#3B3029] text-xs sm:text-sm font-bold shadow-md transition flex items-center gap-2 hover:text-[#A85F3D]">
-                                            <svg class="w-4 h-4 fill-[#25D366] shrink-0" viewBox="0 0 24 24">
-                                                <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.312.045-.634.075-1.921-.462-1.637-.681-2.684-2.336-2.766-2.446-.081-.11-.664-.882-.664-1.682 0-.8.419-1.194.568-1.355.15-.16.327-.2.436-.2.11 0 .219.002.315.006.101.005.236-.039.37.283.144.343.491 1.196.534 1.282.043.086.071.187.014.3-.058.113-.087.183-.173.283-.086.101-.181.226-.259.303-.086.086-.176.18-.076.352.1.172.444.733.953 1.186.657.585 1.21.766 1.382.852.172.086.273.072.375-.045.101-.118.435-.506.551-.68.116-.173.232-.144.39-.086.158.058 1.002.472 1.175.558.173.086.288.13.331.202.043.072.043.418-.101.823z"/>
-                                            </svg>
-                                            <span>{{ __('frontend.consult_whatsapp') }}</span>
-                                        </a>
+                                    {{-- Button from Backend --}}
+                                    @if(!empty($slider->button_text))
+                                        <div class="pt-2">
+                                            <a href="{{ $slider->button_url ?: route('frontend.products.index') }}"
+                                               class="inline-flex items-center gap-2 px-7 py-3.5 rounded-xl bg-[#A85F3D] hover:bg-[#935133] text-white text-xs sm:text-sm font-bold shadow-lg hover:shadow-xl transition transform hover:-translate-y-0.5">
+                                                <span>{{ $slider->button_text }}</span>
+                                                <span class="rtl:rotate-180">&rarr;</span>
+                                            </a>
+                                        </div>
                                     @endif
                                 </div>
                             </div>
                         </div>
-                    </div>
+                    @endif
                 </div>
             @endforeach
         </div>
 
-        {{-- Next / Prev Slide Arrows --}}
+        {{-- Minimal & Subtle Slide Arrows (Hover/Glass Style) --}}
         @if($sliders->count() > 1)
             <button type="button"
                     @click="prevSlide()"
-                    class="absolute start-4 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-black/40 hover:bg-[#A85F3D] text-white backdrop-blur-xs flex items-center justify-center transition"
+                    class="absolute start-3 sm:start-6 top-1/2 -translate-y-1/2 z-20 w-10 h-10 sm:w-12 sm:h-12 rounded-full border border-white/20 bg-black/20 hover:bg-[#A85F3D] hover:border-[#A85F3D] text-white/80 hover:text-white backdrop-blur-md flex items-center justify-center transition-all duration-300 shadow-md opacity-70 hover:opacity-100"
                     aria-label="Previous Slide">
                 <svg class="w-5 h-5 rtl:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
@@ -113,7 +136,7 @@
             </button>
             <button type="button"
                     @click="nextSlide()"
-                    class="absolute end-4 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-black/40 hover:bg-[#A85F3D] text-white backdrop-blur-xs flex items-center justify-center transition"
+                    class="absolute end-3 sm:end-6 top-1/2 -translate-y-1/2 z-20 w-10 h-10 sm:w-12 sm:h-12 rounded-full border border-white/20 bg-black/20 hover:bg-[#A85F3D] hover:border-[#A85F3D] text-white/80 hover:text-white backdrop-blur-md flex items-center justify-center transition-all duration-300 shadow-md opacity-70 hover:opacity-100"
                     aria-label="Next Slide">
                 <svg class="w-5 h-5 rtl:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
@@ -121,67 +144,52 @@
             </button>
         @endif
 
-        {{-- Slide Dots --}}
+        {{-- Minimal Slide Indicators (Sleek Modern Lines) --}}
         @if($sliders->count() > 1)
-            <div class="absolute bottom-6 start-1/2 transform -translate-x-1/2 flex items-center gap-2 z-20">
+            <div class="absolute bottom-6 sm:bottom-8 start-1/2 -translate-x-1/2 flex items-center gap-2 z-20 px-4 py-2 rounded-full bg-black/20 backdrop-blur-sm border border-white/10">
                 @foreach($sliders as $idx => $s)
                     <button type="button"
                             @click="activeSlide = {{ $idx }}"
-                            :class="activeSlide === {{ $idx }} ? 'bg-[#A85F3D] w-8' : 'bg-white/40 hover:bg-white/70 w-2.5'"
-                            class="h-2 rounded-full transition-all duration-300"
+                            :class="activeSlide === {{ $idx }} ? 'bg-[#A85F3D] w-7' : 'bg-white/40 hover:bg-white/70 w-2'"
+                            class="h-1.5 rounded-full transition-all duration-300"
                             aria-label="Slide {{ $idx + 1 }}"></button>
                 @endforeach
             </div>
         @endif
     </section>
 @else
-    {{-- Fallback Editorial Hero Banner (Dark Textile Archive Style) --}}
-    <section class="relative overflow-hidden py-20 md:py-28 bg-[#2B231D] text-white border-b border-[#3B3029]">
-        <div class="absolute inset-0 bg-gradient-to-r rtl:bg-gradient-to-l from-[#2B231D] via-[#3B3029]/80 to-[#2B231D]/40"></div>
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-                <div class="lg:col-span-7 space-y-6 text-start">
-                    <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-[#E9DDCC] text-xs font-bold uppercase tracking-wider">
-                        <span class="w-2 h-2 rounded-full bg-[#A85F3D]"></span>
-                        <span>{{ __('frontend.hero_badge') }}</span>
-                    </div>
+    {{-- ========================================================================= --}}
+    {{-- 2. EDITORIAL FALLBACK HERO BANNER (WHEN ZERO SLIDERS IN DATABASE)         --}}
+    {{-- ========================================================================= --}}
+    <section class="relative overflow-hidden min-h-[500px] sm:min-h-[580px] lg:min-h-[640px] flex items-center bg-[#1A1410] text-white">
+        {{-- High-end Background Image --}}
+        <img src="https://images.unsplash.com/photo-1594938298603-c8148c4dae35?w=1600&auto=format&fit=crop&q=85"
+             alt="{{ $siteName }}"
+             class="absolute inset-0 w-full h-full object-cover object-center select-none"
+             loading="eager">
 
-                    <h1 class="text-3xl sm:text-5xl lg:text-6xl font-black text-[#FAF7F1] leading-[1.15] tracking-tight">
-                        {{ __('frontend.hero_headline_1') }} <br>
-                        <span class="text-[#A85F3D]">{{ __('frontend.hero_headline_2') }}</span>
-                    </h1>
+        {{-- Soft Directional Shading --}}
+        <div class="absolute inset-0 ltr:bg-gradient-to-r ltr:from-black/60 ltr:via-black/25 ltr:to-transparent rtl:bg-gradient-to-l rtl:from-black/60 rtl:via-black/25 rtl:to-transparent pointer-events-none"></div>
+        <div class="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-black/50 via-transparent to-transparent pointer-events-none"></div>
 
-                    <p class="text-base sm:text-lg text-[#E9DDCC] leading-relaxed max-w-2xl font-normal">
-                        {{ __('frontend.hero_subheadline') }}
-                    </p>
-
-                    <div class="flex flex-wrap items-center gap-4 pt-3">
-                        <a href="{{ route('frontend.products.index') }}"
-                           class="px-8 py-4 rounded-xl bg-[#A85F3D] hover:bg-[#935133] text-white text-xs sm:text-sm font-bold shadow-lg hover:shadow-xl transition transform hover:-translate-y-0.5">
-                            {{ __('frontend.explore_fabrics') }}
-                        </a>
-
-                        @if($whatsAppUrl)
-                            <a href="{{ $whatsAppUrl }}"
-                               target="_blank"
-                               rel="noopener noreferrer"
-                               class="px-7 py-4 rounded-xl bg-white/95 hover:bg-white text-[#3B3029] text-xs sm:text-sm font-bold shadow-md transition flex items-center gap-2 hover:text-[#A85F3D]">
-                                <svg class="w-4 h-4 fill-[#25D366] shrink-0" viewBox="0 0 24 24">
-                                    <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.312.045-.634.075-1.921-.462-1.637-.681-2.684-2.336-2.766-2.446-.081-.11-.664-.882-.664-1.682 0-.8.419-1.194.568-1.355.15-.16.327-.2.436-.2.11 0 .219.002.315.006.101.005.236-.039.37.283.144.343.491 1.196.534 1.282.043.086.071.187.014.3-.058.113-.087.183-.173.283-.086.101-.181.226-.259.303-.086.086-.176.18-.076.352.1.172.444.733.953 1.186.657.585 1.21.766 1.382.852.172.086.273.072.375-.045.101-.118.435-.506.551-.68.116-.173.232-.144.39-.086.158.058 1.002.472 1.175.558.173.086.288.13.331.202.043.072.043.418-.101.823z"/>
-                                </svg>
-                                <span>{{ __('frontend.consult_whatsapp') }}</span>
-                            </a>
-                        @endif
-                    </div>
+        {{-- Fallback Content --}}
+        <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full py-16">
+            <div class="max-w-2xl space-y-4 sm:space-y-5 text-start">
+                <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-black/30 backdrop-blur-md border border-white/20 text-[#E9DDCC] text-xs font-bold tracking-wider">
+                    <span class="w-2 h-2 rounded-full bg-[#A85F3D]"></span>
+                    <span class="text-white font-bold">{{ $siteName }}</span>
+                    <span class="opacity-60">&bull;</span>
+                    <span>{{ __('frontend.hero_badge') }}</span>
                 </div>
 
-                <div class="lg:col-span-5">
-                    <div class="relative rounded-3xl overflow-hidden border border-[#4A3E36] shadow-2xl aspect-[4/3] bg-[#3B3029]">
-                        <img src="https://images.unsplash.com/photo-1594938298603-c8148c4dae35?w=1200&auto=format&fit=crop&q=80"
-                             alt="{{ $siteName }}"
-                             class="w-full h-full object-cover">
-                    </div>
-                </div>
+                <h1 class="text-3xl sm:text-5xl lg:text-6xl font-black text-[#FAF7F1] leading-[1.2] tracking-tight drop-shadow-[0_2px_12px_rgba(0,0,0,0.6)]">
+                    {{ __('frontend.hero_headline_1') }} <br class="hidden sm:inline">
+                    <span class="text-[#E9DDCC]">{{ __('frontend.hero_headline_2') }}</span>
+                </h1>
+
+                <p class="text-sm sm:text-base lg:text-lg text-[#FAF7F1]/90 leading-relaxed max-w-xl font-normal drop-shadow-[0_1px_6px_rgba(0,0,0,0.5)]">
+                    {{ __('frontend.hero_subheadline') }}
+                </p>
             </div>
         </div>
     </section>

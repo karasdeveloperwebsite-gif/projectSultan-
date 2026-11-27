@@ -1,4 +1,23 @@
 <div>
+    <!-- Session Flash Notifications -->
+    @if (session()->has('success'))
+        <div class="mb-5 p-4 rounded-xl bg-brand-sage-light border border-brand-sage text-brand-charcoal text-sm flex items-center justify-between shadow-xs">
+            <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-brand-sage"></span>
+                <span class="font-medium">{{ session('success') }}</span>
+            </div>
+        </div>
+    @endif
+
+    @if (session()->has('error'))
+        <div class="mb-5 p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-sm flex items-center justify-between shadow-xs">
+            <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-rose-600"></span>
+                <span class="font-medium">{{ session('error') }}</span>
+            </div>
+        </div>
+    @endif
+
     <!-- Breadcrumbs -->
     <nav class="text-xs text-brand-charcoal/60 mb-3 flex items-center space-x-1.5 rtl:space-x-reverse">
         <a href="{{ route('admin.dashboard') }}" class="hover:text-brand-copper transition">{{ __('admin.dashboard') }}</a>

@@ -20,6 +20,12 @@
     --brand-sage-hover: #68745F;
     --brand-sage-light: #EFF3ED;
 
+    /* Complementary Editorial Olive & Gold Palette */
+    --brand-olive-deep: #424936;
+    --brand-olive-muted: #68745B;
+    --brand-olive-soft: #879078;
+    --brand-gold-champagne: #C5A46D;
+
     /* Semantic Design Tokens */
     --color-background: var(--brand-ivory);
     --color-surface: #FFFFFF;
@@ -34,6 +40,7 @@
     --color-success: #10B981;
     --color-error: #E11D48;
     --color-whatsapp: #25D366;
+    --color-footer-bg: #242820;
 }
 
 @theme {
@@ -52,6 +59,12 @@
     --color-brand-sage: #7C8A72;
     --color-brand-sage-hover: #68745F;
     --color-brand-sage-light: #EFF3ED;
+    --color-brand-footer: #242820;
+
+    --color-brand-olive-deep: #424936;
+    --color-brand-olive-muted: #68745B;
+    --color-brand-olive-soft: #879078;
+    --color-brand-gold-champagne: #C5A46D;
 
     --color-whatsapp: #25D366;
 }

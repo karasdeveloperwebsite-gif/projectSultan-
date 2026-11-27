@@ -40,6 +40,12 @@ class ProductInputForm extends Form
     public ?string $existing_image_source = null;
     public bool $remove_image = false;
 
+    // Multi-Image Gallery fields
+    public array $existing_media = [];
+    public array $new_images = [];
+    public array $deleted_media_ids = [];
+    public string $new_external_url = '';
+
     public function setProduct(Product $product): void
     {
         $this->product = $product;
@@ -71,7 +77,22 @@ class ProductInputForm extends Form
             ];
         })->toArray();
 
-        // Load Media
+        // Load All Media
+        $this->existing_media = $product->media()->orderBy('sort_order')->orderBy('id')->get()->map(function ($m) {
+            return [
+                'id' => $m->id,
+                'url' => $m->url,
+                'source' => $m->source,
+                'is_primary' => (bool) $m->is_primary,
+                'sort_order' => (int) $m->sort_order,
+                'alt_text_ar' => $m->alt_text_ar,
+                'alt_text_en' => $m->alt_text_en,
+            ];
+        })->toArray();
+        $this->new_images = [];
+        $this->deleted_media_ids = [];
+        $this->new_external_url = '';
+
         $primary = $product->primaryImage;
         if ($primary) {
             $this->existing_image_url = $primary->url;
@@ -86,6 +107,60 @@ class ProductInputForm extends Form
 
         $this->image_file = null;
         $this->remove_image = false;
+    }
+
+    public function setPrimaryMedia(int $mediaId): void
+    {
+        foreach ($this->existing_media as &$m) {
+            $m['is_primary'] = ($m['id'] === $mediaId);
+        }
+    }
+
+    public function removeExistingMedia(int $mediaId): void
+    {
+        $this->deleted_media_ids[] = $mediaId;
+        $this->existing_media = array_values(array_filter($this->existing_media, function ($m) use ($mediaId) {
+            return $m['id'] !== $mediaId;
+        }));
+
+        $hasPrimary = collect($this->existing_media)->contains('is_primary', true);
+        if (!$hasPrimary && count($this->existing_media) > 0) {
+            $this->existing_media[0]['is_primary'] = true;
+        }
+    }
+
+    public function removeNewImage(int $index): void
+    {
+        if (isset($this->new_images[$index])) {
+            unset($this->new_images[$index]);
+            $this->new_images = array_values($this->new_images);
+        }
+    }
+
+    public function moveMediaUp(int $index): void
+    {
+        if ($index > 0 && isset($this->existing_media[$index])) {
+            $temp = $this->existing_media[$index - 1];
+            $this->existing_media[$index - 1] = $this->existing_media[$index];
+            $this->existing_media[$index] = $temp;
+
+            foreach ($this->existing_media as $i => &$m) {
+                $m['sort_order'] = $i + 1;
+            }
+        }
+    }
+
+    public function moveMediaDown(int $index): void
+    {
+        if ($index < count($this->existing_media) - 1 && isset($this->existing_media[$index])) {
+            $temp = $this->existing_media[$index + 1];
+            $this->existing_media[$index + 1] = $this->existing_media[$index];
+            $this->existing_media[$index] = $temp;
+
+            foreach ($this->existing_media as $i => &$m) {
+                $m['sort_order'] = $i + 1;
+            }
+        }
     }
 
     public function addFeature(): void
@@ -135,8 +210,11 @@ class ProductInputForm extends Form
             'collection_ids' => ['array'],
             'collection_ids.*' => ['exists:collections,id'],
             'image_source' => ['required', 'in:local,external'],
-            'image_file' => ['nullable', 'image', 'max:4096'],
+            'image_file' => ['nullable', 'image', 'max:8192'],
             'image_url' => ['nullable', 'url', 'max:500'],
+            'new_images' => ['nullable', 'array'],
+            'new_images.*' => ['nullable', 'image', 'max:8192'],
+            'new_external_url' => ['nullable', 'url', 'max:500'],
             'features' => ['array'],
             'features.*.key_ar' => ['nullable', 'string', 'max:191'],
             'features.*.key_en' => ['nullable', 'string', 'max:191'],
@@ -289,14 +367,56 @@ class ProductInputForm extends Form
     {
         $mediaService = app(MediaService::class);
 
+        // 1. Process explicit deletions of media records
+        if (!empty($this->deleted_media_ids)) {
+            $product->media()->whereIn('id', $this->deleted_media_ids)->cursor()->each(function ($media) use ($mediaService) {
+                $mediaService->deleteMedia($media);
+            });
+            $this->deleted_media_ids = [];
+        }
+
+        // 2. Legacy single remove_image flag
         if ($this->remove_image) {
             $mediaService->deletePrimaryMedia($product);
             $this->existing_image_url = null;
             $this->existing_image_source = null;
             $this->remove_image = false;
-            return;
         }
 
+        // 3. Update existing media sort order and primary status
+        foreach ($this->existing_media as $idx => $m) {
+            if (!empty($m['id'])) {
+                $product->media()->where('id', $m['id'])->update([
+                    'is_primary' => (bool) ($m['is_primary'] ?? false),
+                    'sort_order' => (int) ($m['sort_order'] ?? ($idx + 1)),
+                ]);
+            }
+        }
+
+        // 4. Process multiple uploaded image files
+        if (!empty($this->new_images)) {
+            $hasPrimary = $product->media()->where('is_primary', true)->exists();
+
+            foreach ($this->new_images as $i => $file) {
+                if ($file instanceof \Illuminate\Http\UploadedFile) {
+                    $isPrimary = (!$hasPrimary && $i === 0);
+                    $mediaService->attachLocal(
+                        $product,
+                        $file,
+                        $isPrimary,
+                        altAr: $product->name_ar,
+                        altEn: $product->name_en,
+                        directory: 'products'
+                    );
+                    if ($isPrimary) {
+                        $hasPrimary = true;
+                    }
+                }
+            }
+            $this->new_images = [];
+        }
+
+        // 5. Legacy single local file
         if ($this->image_source === 'local' && $this->image_file) {
             $mediaService->replacePrimaryLocal(
                 $product,
@@ -306,7 +426,23 @@ class ProductInputForm extends Form
                 directory: 'products'
             );
             $this->image_file = null;
-        } elseif ($this->image_source === 'external' && !empty(trim($this->image_url))) {
+        }
+
+        // 6. New external image URL
+        if (!empty(trim($this->new_external_url))) {
+            $hasPrimary = $product->media()->where('is_primary', true)->exists();
+            $mediaService->attachExternal(
+                $product,
+                trim($this->new_external_url),
+                !$hasPrimary,
+                altAr: $product->name_ar,
+                altEn: $product->name_en
+            );
+            $this->new_external_url = '';
+        }
+
+        // 7. Legacy single external URL
+        if ($this->image_source === 'external' && !empty(trim($this->image_url))) {
             $trimmedUrl = trim($this->image_url);
             if ($trimmedUrl !== ($product->primaryImage?->external_url ?? '')) {
                 $mediaService->replacePrimaryExternal(
@@ -315,6 +451,14 @@ class ProductInputForm extends Form
                     altAr: $product->name_ar,
                     altEn: $product->name_en
                 );
+            }
+        }
+
+        // 8. Ensure at least one media record is marked primary if any exists
+        if ($product->media()->exists() && !$product->media()->where('is_primary', true)->exists()) {
+            $first = $product->media()->orderBy('sort_order')->orderBy('id')->first();
+            if ($first) {
+                $first->update(['is_primary' => true]);
             }
         }
     }

@@ -8,15 +8,19 @@ use App\Models\Collection as MarketingCollection;
 use App\Models\Page;
 use App\Models\PageSection;
 use App\Models\Slider;
+use App\Services\MediaService;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
+use Livewire\WithFileUploads;
 
 #[Layout('layouts.admin')]
 #[Title('Edit CMS Page')]
 class PageEdit extends Component
 {
+    use WithFileUploads;
+
     public PageForm $form;
     public Page $page;
 
@@ -41,6 +45,15 @@ class PageEdit extends Component
     public array $sectionConfig = [];
     public bool $sectionIsActive = true;
     public int $sectionSortOrder = 0;
+
+    // Section Image & Media State
+    public string $sectionImageSource = 'local'; // 'local' or 'external'
+    public $sectionImageFile = null;
+    public string $sectionImageUrl = '';
+    public ?string $sectionExistingImageUrl = null;
+    public ?string $sectionAltAr = '';
+    public ?string $sectionAltEn = '';
+    public bool $sectionRemoveImage = false;
 
     public function mount(Page $page): void
     {
@@ -98,6 +111,15 @@ class PageEdit extends Component
         $this->sectionSortOrder = ($this->page->sections()->max('sort_order') ?? 0) + 1;
         $this->sectionConfig = $this->getDefaultConfigForType($this->sectionType);
 
+        // Reset image fields
+        $this->sectionImageSource = 'local';
+        $this->sectionImageFile = null;
+        $this->sectionImageUrl = '';
+        $this->sectionExistingImageUrl = null;
+        $this->sectionAltAr = '';
+        $this->sectionAltEn = '';
+        $this->sectionRemoveImage = false;
+
         $this->showSectionModal = true;
     }
 
@@ -114,7 +136,7 @@ class PageEdit extends Component
         $this->authorize('update', $this->page);
         $this->resetValidation();
 
-        $section = $this->page->sections()->findOrFail($id);
+        $section = $this->page->sections()->with('primaryImage')->findOrFail($id);
 
         $this->editingSectionId = $section->id;
         $this->sectionType = $section->type;
@@ -129,13 +151,48 @@ class PageEdit extends Component
         $this->sectionIsActive = (bool) $section->is_active;
         $this->sectionSortOrder = (int) $section->sort_order;
 
+        // Initialize media fields from HasMedia primaryImage or config fallback
+        $primary = $section->primaryImage;
+        if ($primary) {
+            $this->sectionExistingImageUrl = $primary->url;
+            $this->sectionImageSource = $primary->source ?? 'local';
+            $this->sectionImageUrl = $primary->external_url ?? '';
+            $this->sectionAltAr = $primary->alt_text_ar ?? '';
+            $this->sectionAltEn = $primary->alt_text_en ?? '';
+        } elseif (!empty($section->configuration['image_url'])) {
+            $this->sectionExistingImageUrl = $section->configuration['image_url'];
+            $this->sectionImageSource = 'external';
+            $this->sectionImageUrl = $section->configuration['image_url'];
+            $this->sectionAltAr = '';
+            $this->sectionAltEn = '';
+        } else {
+            $this->sectionExistingImageUrl = null;
+            $this->sectionImageSource = 'local';
+            $this->sectionImageUrl = '';
+            $this->sectionAltAr = '';
+            $this->sectionAltEn = '';
+        }
+
+        $this->sectionImageFile = null;
+        $this->sectionRemoveImage = false;
+
         $this->showSectionModal = true;
+    }
+
+    public function removeSectionImage(): void
+    {
+        $this->sectionRemoveImage = true;
+        $this->sectionExistingImageUrl = null;
+        $this->sectionImageFile = null;
+        $this->sectionImageUrl = '';
     }
 
     public function closeSectionModal(): void
     {
         $this->showSectionModal = false;
         $this->editingSectionId = null;
+        $this->sectionImageFile = null;
+        $this->sectionRemoveImage = false;
         $this->resetValidation();
     }
 
@@ -157,6 +214,10 @@ class PageEdit extends Component
             'sectionContentEn' => ['nullable', 'string'],
             'sectionIsActive' => ['boolean'],
             'sectionSortOrder' => ['integer', 'min:0'],
+            'sectionImageFile' => ['nullable', 'image', 'max:5120'],
+            'sectionImageUrl' => ['nullable', 'url', 'max:500'],
+            'sectionAltAr' => ['nullable', 'string', 'max:191'],
+            'sectionAltEn' => ['nullable', 'string', 'max:191'],
         ]);
 
         $data = [
@@ -177,13 +238,60 @@ class PageEdit extends Component
         if ($this->editingSectionId) {
             $section = $this->page->sections()->findOrFail($this->editingSectionId);
             $section->update($data);
+            $this->handleSectionMedia($section);
             session()->flash('section_message', 'تم تحديث القسم بنجاح / Section updated successfully.');
         } else {
-            $this->page->sections()->create($data);
+            $section = $this->page->sections()->create($data);
+            $this->handleSectionMedia($section);
             session()->flash('section_message', 'تم إنشاء وإضافة القسم للصفحة بنجاح / Section created successfully.');
         }
 
         $this->closeSectionModal();
+    }
+
+    protected function handleSectionMedia(PageSection $section): void
+    {
+        $mediaService = app(MediaService::class);
+
+        if ($this->sectionRemoveImage) {
+            $mediaService->deletePrimaryMedia($section);
+            $config = $section->configuration ?? [];
+            unset($config['image_url']);
+            $section->update(['configuration' => $config]);
+            $this->sectionExistingImageUrl = null;
+            $this->sectionRemoveImage = false;
+            return;
+        }
+
+        if ($this->sectionImageSource === 'local' && $this->sectionImageFile) {
+            $media = $mediaService->replacePrimaryLocal(
+                $section,
+                $this->sectionImageFile,
+                altAr: $this->sectionAltAr ?: $section->title_ar,
+                altEn: $this->sectionAltEn ?: $section->title_en,
+                directory: 'sections'
+            );
+            $config = $section->configuration ?? [];
+            $config['image_url'] = $media->url;
+            $section->update(['configuration' => $config]);
+            $this->sectionImageFile = null;
+        } elseif ($this->sectionImageSource === 'external' && !empty(trim($this->sectionImageUrl))) {
+            $trimmedUrl = trim($this->sectionImageUrl);
+            $mediaService->replacePrimaryExternal(
+                $section,
+                $trimmedUrl,
+                altAr: $this->sectionAltAr ?: $section->title_ar,
+                altEn: $this->sectionAltEn ?: $section->title_en
+            );
+            $config = $section->configuration ?? [];
+            $config['image_url'] = $trimmedUrl;
+            $section->update(['configuration' => $config]);
+        } elseif ($section->primaryImage && ($this->sectionAltAr !== $section->primaryImage->alt_text_ar || $this->sectionAltEn !== $section->primaryImage->alt_text_en)) {
+            $section->primaryImage->update([
+                'alt_text_ar' => $this->sectionAltAr,
+                'alt_text_en' => $this->sectionAltEn,
+            ]);
+        }
     }
 
     public function toggleSectionActive(int $id): void
@@ -312,6 +420,28 @@ class PageEdit extends Component
         }
     }
 
+    public function addCraftsmanshipFeature(): void
+    {
+        if (! isset($this->sectionConfig['features']) || ! is_array($this->sectionConfig['features'])) {
+            $this->sectionConfig['features'] = [];
+        }
+        $this->sectionConfig['features'][] = [
+            'title_ar' => '',
+            'title_en' => '',
+            'desc_ar' => '',
+            'desc_en' => '',
+            'badge' => '',
+        ];
+    }
+
+    public function removeCraftsmanshipFeature(int $index): void
+    {
+        if (isset($this->sectionConfig['features'][$index])) {
+            unset($this->sectionConfig['features'][$index]);
+            $this->sectionConfig['features'] = array_values($this->sectionConfig['features']);
+        }
+    }
+
     protected function getDefaultConfigForType(string $type): array
     {
         return match ($type) {
@@ -327,8 +457,8 @@ class PageEdit extends Component
                 'items' => [
                     ['number' => '25+', 'label_ar' => 'عاماً من التراث والريادة', 'label_en' => 'Years of Heritage', 'icon' => '⏳'],
                     ['number' => '100%', 'label_ar' => 'أصواف وأقطان طبيعية فاخرة', 'label_en' => 'Pure Natural Fibers', 'icon' => '🧵'],
-                    ['number' => '400+', 'label_ar' => 'توليفة نسيج حصرية', 'label_en' => 'Exclusive Textures', 'icon' => '✨'],
-                    ['number' => '15K+', 'label_ar' => 'عميل نخبة في الخليج ومصر', 'label_en' => 'VIP Clients', 'icon' => '👑'],
+                    ['number' => '500+', 'label_ar' => 'طاقة قماش ملكي حصري', 'label_en' => 'Exclusive Textures', 'icon' => '✨'],
+                    ['number' => '10,000+', 'label_ar' => 'عميل نخبة واستشارات VIP', 'label_en' => 'VIP Clients', 'icon' => '👑'],
                 ],
             ],
             PageSection::TYPE_OUR_STORY => [
@@ -339,6 +469,35 @@ class PageEdit extends Component
                     ['country_ar' => 'إنجلترا', 'country_en' => 'England', 'flag' => '🇬🇧', 'desc_ar' => 'أصواف شتوية راقية', 'desc_en' => 'Classic Winter Wool'],
                 ],
                 'history_year' => '1998',
+                'sultan_quote_ar' => 'الأناقة الحقيقية تبدأ من ملمس الخيط قبل أن تراه العين.',
+                'sultan_quote_en' => 'True distinction begins at the weave, long before the eye perceives it.',
+            ],
+            PageSection::TYPE_CRAFTSMANSHIP => [
+                'features' => [
+                    [
+                        'title_ar' => 'أقطان الجيزة المصرية فائقة الطول',
+                        'title_en' => 'Extra-Long Staple Giza Cotton',
+                        'desc_ar' => 'نعومة حريرية طبيعية ومتانة استثنائية تقاوم الغسيل المتكرر وتمنح الثوب رونقاً ملكياً.',
+                        'desc_en' => 'Unrivaled natural silkiness and enduring weave strength.',
+                        'badge' => 'Giza 45 / 87',
+                    ],
+                    [
+                        'title_ar' => 'أصواف إنجليزية وأسترالية فاخرة',
+                        'title_en' => 'English & Australian Super Wools',
+                        'desc_ar' => 'عزل حراري متوازن وانسدال مهيب للثوب والبدلة الشتوية مع لمسة ملمس راقية.',
+                        'desc_en' => 'Optimal thermal balance and stately silhouette drape.',
+                        'badge' => 'Super 120s - 160s',
+                    ],
+                    [
+                        'title_ar' => 'تترون وحرير ياباني خالص',
+                        'title_en' => 'Pure Japanese Silk & Tetron',
+                        'desc_ar' => 'برودة صيفية فائقة وثبات ناصع للبياض طوال اليوم ومقاومة التجعد.',
+                        'desc_en' => 'Crisp summer cooling with lasting pure white radiance.',
+                        'badge' => 'Kurabo / Toyobo',
+                    ],
+                ],
+                'quote_ar' => 'الجودة في سلطان الأقمشة ليست مجرد ادعاء، بل ملمس يُدرك باليد قبل أن تراه العين.',
+                'quote_en' => 'At Sultan Fabrics, quality is an unmistakable tactile reality.',
             ],
             PageSection::TYPE_VISION_MISSION => [
                 'vision_ar' => '',

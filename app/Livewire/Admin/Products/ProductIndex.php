@@ -18,6 +18,7 @@ class ProductIndex extends Component
     public string $search = '';
     public string $filterCategory = '';
     public string $filterStatus = '';
+    public string $filterFeatured = '';
     public string $sortField = 'id';
     public string $sortDirection = 'desc';
 
@@ -25,11 +26,13 @@ class ProductIndex extends Component
         'search' => ['except' => ''],
         'filterCategory' => ['except' => ''],
         'filterStatus' => ['except' => ''],
+        'filterFeatured' => ['except' => ''],
     ];
 
     public function updatingSearch(): void { $this->resetPage(); }
     public function updatingFilterCategory(): void { $this->resetPage(); }
     public function updatingFilterStatus(): void { $this->resetPage(); }
+    public function updatingFilterFeatured(): void { $this->resetPage(); }
 
     public function sortBy(string $field): void
     {
@@ -76,7 +79,8 @@ class ProductIndex extends Component
         $this->authorize('viewAny', Product::class);
 
         $query = Product::query()
-            ->with(['category', 'primaryImage', 'collections']);
+            ->with(['category', 'primaryImage', 'collections'])
+            ->withCount('media');
 
         if (!empty($this->search)) {
             $query->where(function ($q) {
@@ -93,6 +97,10 @@ class ProductIndex extends Component
 
         if (!empty($this->filterStatus)) {
             $query->where('status', $this->filterStatus);
+        }
+
+        if ($this->filterFeatured !== '') {
+            $query->where('is_featured', (bool) $this->filterFeatured);
         }
 
         $products = $query->orderBy($this->sortField, $this->sortDirection)->paginate(15);

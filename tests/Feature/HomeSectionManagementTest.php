@@ -318,4 +318,185 @@ class HomeSectionManagementTest extends TestCase
         // The section heading must NOT be rendered if there is no product content!
         $response->assertDontSee('قسم منتجات فارغ');
     }
+
+    public function test_admin_can_upload_image_for_section_via_livewire(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('public');
+        $this->actingAs($this->admin);
+
+        $fakeFile = \Illuminate\Http\UploadedFile::fake()->image('editorial-packaging.webp', 1200, 800);
+
+        Livewire::test(HomeSectionIndex::class)
+            ->call('openCreateModal')
+            ->set('type', 'custom_content')
+            ->set('section_key', 'unboxing_experience')
+            ->set('title_ar', 'تجربة فتح طلب لا تُنسى')
+            ->set('title_en', 'An Unforgettable Unboxing Experience')
+            ->set('content_ar', 'كل قطعة تطوى بعناية داخل علبة سوداء مطفية فاخرة.')
+            ->set('content_en', 'Every piece is packed inside a luxurious matte black box.')
+            ->set('image_source', 'local')
+            ->set('image_file', $fakeFile)
+            ->set('background_style', 'charcoal_dark')
+            ->set('layout', 'split_right')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $section = HomeSection::where('section_key', 'unboxing_experience')->first();
+        $this->assertNotNull($section);
+        $this->assertNotNull($section->primaryImage);
+        $this->assertSame('local', $section->primaryImage->source);
+        $this->assertNotEmpty($section->image_url);
+
+        // Verify public frontend renders this section with unboxing content and no hardcoded density/weight cards
+        $response = $this->get('/ar');
+        $response->assertStatus(200);
+        $response->assertSee('تجربة فتح طلب لا تُنسى');
+        $response->assertSee('كل قطعة تطوى بعناية داخل علبة سوداء مطفية فاخرة.');
+        $response->assertDontSee('DENSITY .01');
+        $response->assertDontSee('كثافة الغزل');
+    }
+
+    public function test_admin_can_remove_section_image_via_livewire(): void
+    {
+        $this->actingAs($this->admin);
+
+        $section = HomeSection::factory()->create([
+            'section_key' => 'section_with_removable_img',
+            'configuration' => ['type' => 'custom_content'],
+        ]);
+        app(\App\Services\MediaService::class)->attachExternal($section, 'https://example.com/banner.jpg', true);
+
+        $this->assertNotNull($section->fresh()->primaryImage);
+
+        Livewire::test(HomeSectionIndex::class)
+            ->call('openEditModal', $section->id)
+            ->set('remove_image', true)
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $this->assertNull($section->fresh()->primaryImage);
+        $this->assertNull($section->fresh()->configuration['image_url'] ?? null);
+    }
+
+    public function test_admin_can_manage_why_us_section_and_cards(): void
+    {
+        $this->actingAs($this->admin);
+
+        // 1. Create a Why Choose Us section with cards via Livewire
+        $testCards = [
+            [
+                'id' => 'card_workshop',
+                'title_ar' => 'عراقة النول والمشاغل الملكية',
+                'title_en' => 'Generational Looms & Royal Atelier',
+                'description_ar' => 'أقمشة منسوجة بأيدي نخبة الحرفيين العالميين.',
+                'description_en' => 'Masterfully loomed textiles curated from generational ateliers.',
+                'image_url' => 'https://example.com/workshop.jpg',
+                'is_active' => true,
+                'sort_order' => 1,
+            ],
+            [
+                'id' => 'card_cashmere',
+                'title_ar' => 'أصالة الخامات والقيمة الحقيقية',
+                'title_en' => 'Authentic Pure Weaves & True Value',
+                'description_ar' => 'خامات طبيعية 100% صوف وكشمير بأوزان مدروسة.',
+                'description_en' => '100% authentic cashmere and virgin wools.',
+                'image_url' => 'https://example.com/cashmere.jpg',
+                'is_active' => true,
+                'sort_order' => 2,
+            ],
+        ];
+
+        Livewire::test(HomeSectionIndex::class)
+            ->call('openCreateModal')
+            ->set('type', 'why_us')
+            ->set('section_key', 'test_why_us')
+            ->set('title_ar', 'لماذا يختار النخبة سلطان الأقمشة؟')
+            ->set('title_en', 'Why Connoisseurs Choose Sultan Fabrics?')
+            ->set('cards', $testCards)
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $section = HomeSection::where('section_key', 'test_why_us')->first();
+        $this->assertNotNull($section);
+        $this->assertSame('why_us', $section->type);
+        $this->assertCount(2, $section->configuration['cards']);
+
+        // 2. Test reordering and deleting cards in edit mode
+        Livewire::test(HomeSectionIndex::class)
+            ->call('openEditModal', $section->id)
+            ->call('moveCardDown', 0) // move workshop down
+            ->call('deleteCard', 1) // delete one card
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $section->refresh();
+        $this->assertCount(1, $section->configuration['cards']);
+
+        // 3. Test public homepage rendering
+        $response = $this->get('/ar');
+        $response->assertStatus(200);
+        $response->assertSee('لماذا يختار النخبة سلطان الأقمشة؟');
+    }
+
+    public function test_custom_content_section_image_upload_replacement_and_secondary_image(): void
+    {
+        $this->actingAs($this->admin);
+        \Illuminate\Support\Facades\Storage::fake('public');
+
+        $primaryFile = \Illuminate\Http\UploadedFile::fake()->image('custom_primary.jpg', 1200, 800);
+        $secondaryFile = \Illuminate\Http\UploadedFile::fake()->image('custom_secondary.jpg', 600, 600);
+
+        // 1. Create custom_content with primary & secondary upload
+        Livewire::test(HomeSectionIndex::class)
+            ->call('openCreateModal')
+            ->set('type', 'custom_content')
+            ->set('section_key', 'editorial_craft')
+            ->set('title_ar', 'من القطن إلى أناقة السلطان')
+            ->set('title_en', 'From Cotton to Sultan Elegance')
+            ->set('content_ar', 'رحلة صناعة الجلابية تبدأ من اختيار أنفس الخامات.')
+            ->set('content_en', 'The journey of bespoke luxury textiles.')
+            ->set('badge_text_ar', 'حكاية الخامات • THE FABRIC EDIT')
+            ->set('badge_text_en', 'THE FABRIC EDIT')
+            ->set('image_source', 'local')
+            ->set('image_file', $primaryFile)
+            ->set('secondary_image_source', 'local')
+            ->set('secondary_image_file', $secondaryFile)
+            ->set('layout', 'editorial_split')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $section = HomeSection::where('section_key', 'editorial_craft')->first();
+        $this->assertNotNull($section);
+        $this->assertNotNull($section->primaryImage);
+        $this->assertSame(2, $section->media()->count());
+        $this->assertNotNull($section->configuration['secondary_image_url'] ?? null);
+
+        // 2. Edit without changing images: existing images are preserved
+        Livewire::test(HomeSectionIndex::class)
+            ->call('openEditModal', $section->id)
+            ->set('title_ar', 'تراث أصيل وأناقة استثنائية')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $section->refresh();
+        $this->assertSame('تراث أصيل وأناقة استثنائية', $section->title_ar);
+        $this->assertNotNull($section->primaryImage);
+        $this->assertSame(2, $section->media()->count());
+
+        // 3. Remove primary image
+        Livewire::test(HomeSectionIndex::class)
+            ->call('openEditModal', $section->id)
+            ->set('remove_image', true)
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $section->refresh();
+        $this->assertNull($section->primaryImage);
+
+        // 4. Verify rendering on public homepage
+        $response = $this->get('/ar');
+        $response->assertStatus(200);
+        $response->assertSee('تراث أصيل وأناقة استثنائية');
+        $response->assertSee('حكاية الخامات • THE FABRIC EDIT');
+    }
 }

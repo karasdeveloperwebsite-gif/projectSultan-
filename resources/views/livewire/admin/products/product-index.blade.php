@@ -25,6 +25,12 @@
                 <option value="draft">{{ __('admin.draft') }}</option>
                 <option value="archived">{{ __('admin.archived') }}</option>
             </select>
+
+            <select wire:model.live="filterFeatured" class="admin-input">
+                <option value="">كل المنتجات (الرئيسية وغيرها)</option>
+                <option value="1">معروض في الرئيسية فقط ★</option>
+                <option value="0">غير معروض في الرئيسية</option>
+            </select>
         </div>
 
         <div>
@@ -52,6 +58,7 @@
                         {{ __('admin.price') }}
                         @if($sortField === 'price') <span>{{ $sortDirection === 'asc' ? '↑' : '↓' }}</span> @endif
                     </th>
+                    <th class="px-4 py-3 text-center">الرئيسية</th>
                     <th class="px-4 py-3 text-center">{{ __('admin.status') }}</th>
                     <th class="px-4 py-3 text-right rtl:text-left">{{ __('admin.actions') }}</th>
                 </tr>
@@ -60,7 +67,14 @@
                 @forelse($products as $prod)
                     <tr>
                         <td class="px-4 py-3">
-                            <x-admin.media-thumbnail :media="$prod->primaryImage" :alt="$prod->name" class="w-10 h-10 border-brand-sand" />
+                            <div class="relative inline-block">
+                                <x-admin.media-thumbnail :media="$prod->primaryImage" :alt="$prod->name" class="w-10 h-10 border-brand-sand" />
+                                @if($prod->media_count > 1)
+                                    <span class="absolute -bottom-1 -end-1 px-1.5 py-0.2 rounded-full text-[9px] font-bold bg-brand-charcoal text-white shadow-2xs">
+                                        {{ $prod->media_count }}
+                                    </span>
+                                @endif
+                            </div>
                         </td>
                         <td class="px-4 py-3 font-semibold text-brand-charcoal">
                             <div class="flex items-center space-x-1.5 rtl:space-x-reverse">
@@ -84,6 +98,13 @@
                             {{ $prod->price !== null ? number_format($prod->price, 2) : '—' }}
                         </td>
                         <td class="px-4 py-3 text-center">
+                            <button type="button"
+                                    wire:click="toggleFeatured({{ $prod->id }})"
+                                    class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold transition {{ $prod->is_featured ? 'bg-amber-100 text-amber-800 hover:bg-amber-200 border border-amber-300' : 'bg-brand-sand/20 text-brand-charcoal/50 hover:bg-brand-sand/40 border border-brand-sand/60' }}">
+                                <span>{{ $prod->is_featured ? '★ بالرئيسية' : 'إضافة للرئيسية' }}</span>
+                            </button>
+                        </td>
+                        <td class="px-4 py-3 text-center">
                             <select wire:change="updateStatus({{ $prod->id }}, $event.target.value)"
                                     class="text-xs py-1 px-2 border rounded font-bold {{ $prod->status === 'published' ? 'admin-badge-published' : ($prod->status === 'draft' ? 'admin-badge-draft' : 'bg-brand-sand/30 text-brand-charcoal border-brand-sand') }}">
                                 <option value="draft" {{ $prod->status === 'draft' ? 'selected' : '' }}>{{ __('admin.draft') }}</option>
@@ -98,7 +119,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="8" class="px-4 py-8 text-center text-brand-charcoal/50">{{ __('admin.no_products_found') }}</td>
+                        <td colspan="9" class="px-4 py-8 text-center text-brand-charcoal/50">{{ __('admin.no_products_found') }}</td>
                     </tr>
                 @endforelse
             </tbody>

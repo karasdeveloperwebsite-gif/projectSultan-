@@ -19,6 +19,7 @@ class HomeSection extends Model
     public const TYPE_CATEGORIES = 'categories';
     public const TYPE_GALLERY = 'gallery';
     public const TYPE_CUSTOM_CONTENT = 'custom_content';
+    public const TYPE_WHY_US = 'why_us';
 
     protected $fillable = [
         'section_key',
@@ -56,6 +57,7 @@ class HomeSection extends Model
             'latest_products' => self::TYPE_LATEST_PRODUCTS,
             'categories' => self::TYPE_CATEGORIES,
             'custom_content' => self::TYPE_CUSTOM_CONTENT,
+            'why_us' => self::TYPE_WHY_US,
             default => self::TYPE_CUSTOM_CONTENT,
         };
     }
@@ -74,6 +76,7 @@ class HomeSection extends Model
             self::TYPE_CATEGORIES => 'categories',
             self::TYPE_GALLERY => 'gallery',
             self::TYPE_CUSTOM_CONTENT => 'custom-content',
+            self::TYPE_WHY_US => 'why-us',
             default => 'custom-content',
         };
     }
@@ -137,6 +140,17 @@ class HomeSection extends Model
     public function getBackgroundStyleAttribute(): string
     {
         return $this->configuration['background_style'] ?? 'light_ivory';
+    }
+
+    /**
+     * Image URL accessor resolving primary media, configuration, or legacy fallback.
+     */
+    public function getImageUrlAttribute(): ?string
+    {
+        return $this->primaryImage?->url
+            ?? $this->media->first()?->url
+            ?? $this->configuration['image_url']
+            ?? null;
     }
 
     /**

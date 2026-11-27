@@ -17,6 +17,7 @@ class PageSection extends Model
     public const TYPE_INTRODUCTION = 'introduction';
     public const TYPE_COUNTER = 'counter';
     public const TYPE_OUR_STORY = 'our_story';
+    public const TYPE_CRAFTSMANSHIP = 'craftsmanship';
     public const TYPE_VISION_MISSION = 'vision_mission';
     public const TYPE_WHY_CHOOSE_US = 'why_choose_us';
     public const TYPE_GALLERY = 'gallery';
@@ -129,11 +130,18 @@ class PageSection extends Model
                 'icon' => '🖼️',
             ],
             self::TYPE_OUR_STORY => [
-                'name_ar' => 'قصة سلطان الأقمشة والحرفية',
-                'name_en' => 'Our Heritage & Story',
-                'desc_ar' => 'سرد قصة العلامة التجارية وتاريخ استيراد الأقمشة من أقدم المصانع',
-                'desc_en' => 'Brand heritage story and global fabric sourcing credentials',
+                'name_ar' => 'قصة المعلم سلطان والأصالة',
+                'name_en' => 'The Sultan Story & Legacy',
+                'desc_ar' => 'سرد قصة المعلم سلطان والعلامة التجارية وتاريخ الاستيراد الحصري',
+                'desc_en' => 'Founder story, brand heritage, portrait image, and sourcing mills',
                 'icon' => '🧵',
+            ],
+            self::TYPE_CRAFTSMANSHIP => [
+                'name_ar' => 'حرفية النسيج وجودة الخامات',
+                'name_en' => 'Textile Craftsmanship & Quality',
+                'desc_ar' => 'استعراض أسرار الحياكة، الألياف الطبيعية ودقة التفاصيل',
+                'desc_en' => 'Showcase weave artistry, pure natural fibers, and meticulous details',
+                'icon' => '✨',
             ],
             self::TYPE_VISION_MISSION => [
                 'name_ar' => 'الرؤية والرسالة والقيم',

@@ -559,7 +559,131 @@
                         </div>
                     </div>
 
-                    <!-- Step 3: Type Specific Configuration -->
+                    <!-- Step 3: Section Media & Image Upload (Dynamic Media Management) -->
+                    <div class="p-4 rounded-2xl bg-brand-ivory/60 border border-brand-sand/80 space-y-4">
+                        <div class="flex items-center justify-between border-b border-brand-sand/60 pb-2">
+                            <div>
+                                <h4 class="text-xs font-bold text-brand-charcoal flex items-center gap-1.5">
+                                    <svg class="w-4 h-4 text-brand-copper" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                                    @if($sectionType === \App\Models\PageSection::TYPE_OUR_STORY)
+                                        <span>صورة المعلم سلطان الشخصية وتاريخ الدار (Founder Sultan Portrait)</span>
+                                    @elseif($sectionType === \App\Models\PageSection::TYPE_CRAFTSMANSHIP)
+                                        <span>صورة الحرفية وجودة النسيج (Craftsmanship & Weave Image)</span>
+                                    @else
+                                        <span>صورة القسم والوسائط البصرية (Section Image & Visuals)</span>
+                                    @endif
+                                </h4>
+                                <p class="text-[11px] text-brand-charcoal/60 mt-0.5">
+                                    @if($sectionType === \App\Models\PageSection::TYPE_OUR_STORY)
+                                        يمكنك رفع صورة بورتريه حقيقية للمعلم سلطان أو تغييرها وحذفها، ليتم عرضها في برواز القصة الإفتتاحي الفاخر.
+                                    @else
+                                        إدارة الصورة المرتبطة بالقسم؛ تدعم الرفع المباشر والمعاينة والاستبدال أو الرابط الخارجي ونصوص السيو البديلة.
+                                    @endif
+                                </p>
+                            </div>
+
+                            <!-- Source Tabs -->
+                            <div class="flex items-center gap-1 bg-white p-1 rounded-xl border border-brand-sand/80 text-[11px] font-bold">
+                                <button type="button" wire:click="$set('sectionImageSource', 'local')"
+                                        class="px-2.5 py-1 rounded-lg transition {{ $sectionImageSource === 'local' ? 'bg-brand-copper text-white' : 'text-brand-charcoal hover:bg-brand-ivory' }}">
+                                    رفع محلي (Upload)
+                                </button>
+                                <button type="button" wire:click="$set('sectionImageSource', 'external')"
+                                        class="px-2.5 py-1 rounded-lg transition {{ $sectionImageSource === 'external' ? 'bg-brand-copper text-white' : 'text-brand-charcoal hover:bg-brand-ivory' }}">
+                                    رابط URL
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Current Image Display (if exists) -->
+                        @if($sectionExistingImageUrl && ! $sectionRemoveImage)
+                            <div class="p-3 bg-white rounded-xl border border-brand-sand/80 flex items-center justify-between gap-4">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-16 h-16 rounded-xl overflow-hidden border border-brand-sand shrink-0 bg-brand-ivory relative group">
+                                        <img src="{{ $sectionExistingImageUrl }}" alt="Current Image" class="w-full h-full object-cover">
+                                    </div>
+                                    <div class="space-y-0.5">
+                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                            <span>✓ صورة مفعلة حالياً في القسم</span>
+                                        </span>
+                                        <p class="text-[11px] text-brand-charcoal/60 truncate max-w-xs font-mono">
+                                            {{ Str::limit($sectionExistingImageUrl, 45) }}
+                                        </p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <button type="button" wire:click="removeSectionImage"
+                                            class="px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 text-xs font-bold transition flex items-center gap-1 border border-rose-200">
+                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                                        <span>حذف الصورة</span>
+                                    </button>
+                                </div>
+                            </div>
+                        @elseif($sectionRemoveImage)
+                            <div class="p-3 bg-amber-50 rounded-xl border border-amber-200 text-amber-800 text-xs flex items-center justify-between">
+                                <span class="font-bold">⚠️ تم تعيين الصورة للحذف؛ سيتم مسحها عند حفظ القسم.</span>
+                                <button type="button" wire:click="$set('sectionRemoveImage', false)"
+                                        class="px-2 py-1 rounded bg-white text-amber-800 text-[11px] font-bold border border-amber-300 hover:bg-amber-100 transition">
+                                    تراجع عن الحذف
+                                </button>
+                            </div>
+                        @endif
+
+                        <!-- Local Upload Input -->
+                        @if($sectionImageSource === 'local')
+                            <div class="space-y-2">
+                                <label class="block text-xs font-bold uppercase text-brand-charcoal">
+                                    {{ $sectionExistingImageUrl ? 'استبدال الصورة بملف جديد (JPG, PNG, WEBP — الحد الأقصى 5MB)' : 'اختيار ملف الصورة من الجهاز (JPG, PNG, WEBP — الحد الأقصى 5MB)' }}
+                                </label>
+                                <div class="flex items-center gap-3">
+                                    <input type="file" wire:model="sectionImageFile" accept="image/*"
+                                           class="text-xs text-brand-charcoal file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-brand-copper file:text-white hover:file:bg-brand-copper/90 file:cursor-pointer cursor-pointer border border-brand-sand rounded-xl p-1 bg-white w-full">
+                                </div>
+                                <div wire:loading wire:target="sectionImageFile" class="text-xs text-brand-copper font-bold flex items-center gap-1.5 mt-1">
+                                    <svg class="animate-spin w-3.5 h-3.5" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                                    <span>جاري رفع ومعاينة الصورة...</span>
+                                </div>
+                                @error('sectionImageFile') <span class="text-xs text-rose-600 mt-1 block font-bold">{{ $message }}</span> @enderror
+
+                                <!-- Temporary Upload Preview -->
+                                @if($sectionImageFile)
+                                    <div class="p-3 bg-white rounded-xl border border-brand-copper/40 flex items-center gap-3 mt-2">
+                                        <div class="w-16 h-16 rounded-xl overflow-hidden border border-brand-copper/60 shrink-0">
+                                            <img src="{{ $sectionImageFile->temporaryUrl() }}" alt="Preview" class="w-full h-full object-cover">
+                                        </div>
+                                        <div>
+                                            <span class="text-xs font-bold text-brand-copper">معاينة الصورة الجديدة الجاهزة للحفظ:</span>
+                                            <p class="text-[11px] text-brand-charcoal/70">{{ $sectionImageFile->getClientOriginalName() }} ({{ round($sectionImageFile->getSize() / 1024, 1) }} KB)</p>
+                                        </div>
+                                    </div>
+                                @endif
+                            </div>
+                        @else
+                            <!-- External URL Input -->
+                            <div class="space-y-1">
+                                <label class="block text-xs font-bold uppercase text-brand-charcoal">رابط الصورة الخارجي (External Image URL)</label>
+                                <input type="url" wire:model="sectionImageUrl" dir="ltr" placeholder="https://..."
+                                       class="admin-input block w-full text-xs font-mono">
+                                @error('sectionImageUrl') <span class="text-xs text-rose-600 mt-1 block">{{ $message }}</span> @enderror
+                            </div>
+                        @endif
+
+                        <!-- Bilingual Alt Text for SEO & Accessibility -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-brand-sand/40">
+                            <div>
+                                <label class="block text-[11px] font-bold text-brand-charcoal">النص البديل للصورة (Alt Text AR)</label>
+                                <input type="text" wire:model="sectionAltAr" dir="rtl" placeholder="مثال: بورتريه المعلم سلطان مؤسس الدار"
+                                       class="admin-input mt-1 block w-full text-xs">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-brand-charcoal">Image Alt Text (EN)</label>
+                                <input type="text" wire:model="sectionAltEn" dir="ltr" placeholder="e.g. Portrait of Founder Sultan"
+                                       class="admin-input mt-1 block w-full text-xs">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Step 4: Type Specific Configuration -->
                     <div class="space-y-4">
                         <h4 class="text-xs font-bold uppercase tracking-wider text-brand-copper border-b border-brand-sand/60 pb-1">
                             تخصيص محتوى القسم ({{ $typeLabels[$sectionType]['name_ar'] ?? $sectionType }})
@@ -568,11 +692,6 @@
                         <!-- 1. INTRODUCTION SECTION -->
                         @if($sectionType === \App\Models\PageSection::TYPE_INTRODUCTION)
                             <div class="space-y-3">
-                                <div>
-                                    <label class="block text-xs font-bold text-brand-charcoal">رابط الصورة المميزة (Image URL)</label>
-                                    <input type="text" wire:model="sectionConfig.image_url" dir="ltr" placeholder="https://..."
-                                           class="admin-input mt-1 block w-full text-xs">
-                                </div>
                                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                                     <div>
                                         <label class="block text-xs font-bold text-brand-charcoal">نص الزر (AR)</label>
@@ -604,6 +723,7 @@
                                             <option value="ivory">عاجي فاخر (Ivory - #FAF7F1)</option>
                                             <option value="white">أبيض نقي (Pure White)</option>
                                             <option value="sand">رمل دافئ (Warm Sand - #E9DDCC)</option>
+                                            <option value="olive">زيتوني عميق فاخر (Deep Olive - #424936)</option>
                                             <option value="charcoal">بني فحمي داكن (Charcoal Dark)</option>
                                         </select>
                                     </div>
@@ -644,6 +764,24 @@
                         <!-- 3. OUR STORY SECTION -->
                         @elseif($sectionType === \App\Models\PageSection::TYPE_OUR_STORY)
                             <div class="space-y-4">
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 bg-brand-ivory/50 rounded-xl border border-brand-sand/60">
+                                    <div>
+                                        <label class="block text-xs font-bold text-brand-charcoal">مقولة المعلم سلطان / الاقتباس (AR)</label>
+                                        <input type="text" wire:model="sectionConfig.sultan_quote_ar" dir="rtl" placeholder="الأناقة الحقيقية تبدأ من ملمس الخيط..."
+                                               class="admin-input mt-1 block w-full text-xs">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-bold text-brand-charcoal">Founder Quote (EN)</label>
+                                        <input type="text" wire:model="sectionConfig.sultan_quote_en" dir="ltr" placeholder="True distinction begins at the weave..."
+                                               class="admin-input mt-1 block w-full text-xs">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-bold text-brand-charcoal">سنة التأسيس / البداية</label>
+                                        <input type="text" wire:model="sectionConfig.history_year" placeholder="1998"
+                                               class="admin-input mt-1 block w-full text-xs font-mono">
+                                    </div>
+                                </div>
+
                                 <div class="flex items-center justify-between">
                                     <span class="text-xs font-bold text-brand-charcoal">أبرز دول ومصانع الاستيراد (Sourcing Countries)</span>
                                     <button type="button" wire:click="addSourcingBadge"
@@ -667,6 +805,54 @@
                                                     class="p-1.5 text-rose-600 hover:bg-rose-50 rounded-lg text-xs" title="حذف">
                                                 &times;
                                             </button>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            </div>
+
+                        <!-- CRAFTSMANSHIP SECTION -->
+                        @elseif($sectionType === \App\Models\PageSection::TYPE_CRAFTSMANSHIP)
+                            <div class="space-y-4">
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 bg-brand-ivory/50 rounded-xl border border-brand-sand/60">
+                                    <div>
+                                        <label class="block text-xs font-bold text-brand-charcoal">اقتباس الحرفية (AR)</label>
+                                        <input type="text" wire:model="sectionConfig.quote_ar" dir="rtl" placeholder="الجودة في سلطان الأقمشة..."
+                                               class="admin-input mt-1 block w-full text-xs">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-bold text-brand-charcoal">Craftsmanship Quote (EN)</label>
+                                        <input type="text" wire:model="sectionConfig.quote_en" dir="ltr" placeholder="At Sultan Fabrics, quality..."
+                                               class="admin-input mt-1 block w-full text-xs">
+                                    </div>
+                                </div>
+
+                                <div class="flex items-center justify-between">
+                                    <span class="text-xs font-bold text-brand-charcoal">ركائز الحرفية والألياف (Craftsmanship Features)</span>
+                                    <button type="button" wire:click="addCraftsmanshipFeature"
+                                            class="px-2.5 py-1 rounded-lg bg-brand-copper/10 text-brand-copper hover:bg-brand-copper hover:text-white text-xs font-bold transition">
+                                        + إضافة ميزة حرفية
+                                    </button>
+                                </div>
+
+                                <div class="space-y-3">
+                                    @foreach($sectionConfig['features'] ?? [] as $fIdx => $feat)
+                                        <div class="p-3 rounded-xl bg-white border border-brand-sand space-y-2">
+                                            <div class="flex items-center justify-between gap-2">
+                                                <input type="text" wire:model="sectionConfig.features.{{ $fIdx }}.badge" placeholder="الشارة (مثال: Giza 45)"
+                                                       class="admin-input w-28 text-center text-xs font-mono">
+                                                <input type="text" wire:model="sectionConfig.features.{{ $fIdx }}.title_ar" dir="rtl" placeholder="العنوان (AR)"
+                                                       class="admin-input flex-1 text-xs font-bold">
+                                                <input type="text" wire:model="sectionConfig.features.{{ $fIdx }}.title_en" dir="ltr" placeholder="Title (EN)"
+                                                       class="admin-input flex-1 text-xs">
+                                                <button type="button" wire:click="removeCraftsmanshipFeature({{ $fIdx }})"
+                                                        class="p-1 text-rose-600 hover:bg-rose-50 rounded text-xs">&times;</button>
+                                            </div>
+                                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                                <textarea wire:model="sectionConfig.features.{{ $fIdx }}.desc_ar" rows="2" dir="rtl" placeholder="الوصف بالعربية"
+                                                          class="admin-input text-xs"></textarea>
+                                                <textarea wire:model="sectionConfig.features.{{ $fIdx }}.desc_en" rows="2" dir="ltr" placeholder="Description in English"
+                                                          class="admin-input text-xs"></textarea>
+                                            </div>
                                         </div>
                                     @endforeach
                                 </div>

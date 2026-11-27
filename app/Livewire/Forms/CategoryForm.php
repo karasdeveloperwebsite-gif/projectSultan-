@@ -190,14 +190,16 @@ class CategoryForm extends Form
     {
         $mediaService = app(MediaService::class);
 
+        // 1. Explicit removal requested
         if ($this->remove_image) {
             $mediaService->deletePrimaryMedia($category);
             $this->existing_image_url = null;
             $this->existing_image_source = null;
+            $this->image_url = '';
             $this->remove_image = false;
-            return;
         }
 
+        // 2. New local image upload
         if ($this->image_source === 'local' && $this->image_file) {
             $mediaService->replacePrimaryLocal(
                 $category,
@@ -207,15 +209,27 @@ class CategoryForm extends Form
                 directory: 'categories'
             );
             $this->image_file = null;
-        } elseif ($this->image_source === 'external' && !empty(trim($this->image_url))) {
+            $this->remove_image = false;
+        }
+        // 3. External image URL provided or cleared
+        elseif ($this->image_source === 'external') {
             $trimmedUrl = trim($this->image_url);
-            if ($trimmedUrl !== ($category->primaryImage?->external_url ?? '')) {
-                $mediaService->replacePrimaryExternal(
-                    $category,
-                    $trimmedUrl,
-                    altAr: $category->name_ar,
-                    altEn: $category->name_en
-                );
+            if (!empty($trimmedUrl)) {
+                if ($trimmedUrl !== ($category->primaryImage?->external_url ?? '')) {
+                    $mediaService->replacePrimaryExternal(
+                        $category,
+                        $trimmedUrl,
+                        altAr: $category->name_ar,
+                        altEn: $category->name_en
+                    );
+                }
+            } else {
+                // If in external mode and URL is cleared, remove any existing external primary media
+                if ($category->primaryImage?->source === 'external') {
+                    $mediaService->deletePrimaryMedia($category);
+                    $this->existing_image_url = null;
+                    $this->existing_image_source = null;
+                }
             }
         }
     }

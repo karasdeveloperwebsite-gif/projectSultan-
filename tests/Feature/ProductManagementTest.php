@@ -209,6 +209,81 @@ class ProductManagementTest extends TestCase
         $mediaService->attachExternal($product, 'https://example.com/new-main.jpg', isPrimary: true);
         $product->refresh();
         $this->assertEquals('https://example.com/new-main.jpg', $product->primaryImage->external_url);
-        $this->assertEquals(3, $product->media()->count());
+        $this->assertCount(3, $product->media()->get());
+    }
+
+    /**
+     * Test uploading multiple images at once and managing them in ProductEdit.
+     */
+    public function test_uploading_multiple_images_and_managing_gallery(): void
+    {
+        $this->actingAs($this->admin);
+
+        $product = Product::factory()->create([
+            'category_id' => $this->category->id,
+            'name_ar' => 'صوف كشمير ملكي',
+            'name_en' => 'Royal Cashmere Wool',
+        ]);
+
+        $file1 = UploadedFile::fake()->image('img1.webp', 800, 800);
+        $file2 = UploadedFile::fake()->image('img2.webp', 800, 800);
+        $file3 = UploadedFile::fake()->image('img3.webp', 800, 800);
+
+        // Upload multiple images in ProductEdit
+        Livewire::test(ProductEdit::class, ['product' => $product])
+            ->set('form.new_images', [$file1, $file2, $file3])
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $product->refresh();
+        $this->assertCount(3, $product->media);
+        $this->assertNotNull($product->primaryImage);
+
+        // Now test setting a different primary image and removing one
+        $mediaItems = $product->media()->orderBy('sort_order')->get();
+        $secondMedia = $mediaItems[1];
+        $thirdMedia = $mediaItems[2];
+
+        Livewire::test(ProductEdit::class, ['product' => $product])
+            ->call('setPrimaryMedia', $secondMedia->id)
+            ->call('removeExistingMedia', $thirdMedia->id)
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $product->refresh();
+        $this->assertCount(2, $product->media);
+        $this->assertSame($secondMedia->id, $product->primaryImage->id);
+    }
+
+    /**
+     * Test filtering products by homepage featured status in ProductIndex.
+     */
+    public function test_filtering_products_by_homepage_featured_status(): void
+    {
+        $this->actingAs($this->admin);
+
+        Product::factory()->create([
+            'category_id' => $this->category->id,
+            'name_ar' => 'منتج معروض في الرئيسية',
+            'name_en' => 'Homepage Featured Fabric',
+            'is_featured' => true,
+        ]);
+
+        Product::factory()->create([
+            'category_id' => $this->category->id,
+            'name_ar' => 'منتج داخلي عادي',
+            'name_en' => 'Standard Non-Featured Fabric',
+            'is_featured' => false,
+        ]);
+
+        Livewire::test(ProductIndex::class)
+            ->set('filterFeatured', '1')
+            ->assertSee('Homepage Featured Fabric')
+            ->assertDontSee('Standard Non-Featured Fabric');
+
+        Livewire::test(ProductIndex::class)
+            ->set('filterFeatured', '0')
+            ->assertSee('Standard Non-Featured Fabric')
+            ->assertDontSee('Homepage Featured Fabric');
     }
 }

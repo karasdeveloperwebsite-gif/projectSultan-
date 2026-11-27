@@ -37,6 +37,31 @@ class ProductEdit extends Component
         $this->form->removeFeature($index);
     }
 
+    public function setPrimaryMedia(int $mediaId): void
+    {
+        $this->form->setPrimaryMedia($mediaId);
+    }
+
+    public function removeExistingMedia(int $mediaId): void
+    {
+        $this->form->removeExistingMedia($mediaId);
+    }
+
+    public function removeNewImage(int $index): void
+    {
+        $this->form->removeNewImage($index);
+    }
+
+    public function moveMediaUp(int $index): void
+    {
+        $this->form->moveMediaUp($index);
+    }
+
+    public function moveMediaDown(int $index): void
+    {
+        $this->form->moveMediaDown($index);
+    }
+
     public function save(bool $continue = false)
     {
         $this->authorize('update', $this->product);

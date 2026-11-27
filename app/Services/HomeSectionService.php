@@ -19,7 +19,7 @@ class HomeSectionService
      */
     public function getRenderableSections(): Collection
     {
-        $sections = HomeSection::active()->ordered()->get();
+        $sections = HomeSection::active()->ordered()->with('media')->get();
         $renderable = collect();
 
         foreach ($sections as $section) {
@@ -52,6 +52,7 @@ class HomeSectionService
             HomeSection::TYPE_CATEGORIES => $this->resolveCategories($config),
             HomeSection::TYPE_GALLERY => $this->resolveGallery($config),
             HomeSection::TYPE_CUSTOM_CONTENT => $this->resolveCustomContent($section, $config),
+            HomeSection::TYPE_WHY_US => $this->resolveWhyUs($section, $config),
             default => $this->resolveCustomContent($section, $config),
         };
     }
@@ -73,6 +74,7 @@ class HomeSectionService
             HomeSection::TYPE_LATEST_PRODUCTS => isset($data['products']) && $data['products']->isNotEmpty(),
             HomeSection::TYPE_CATEGORIES => isset($data['categories']) && $data['categories']->isNotEmpty(),
             HomeSection::TYPE_GALLERY => isset($data['gallery']) && $data['gallery']->isNotEmpty(),
+            HomeSection::TYPE_WHY_US => isset($data['cards']) && $data['cards']->isNotEmpty(),
             HomeSection::TYPE_BRAND_STORY,
             HomeSection::TYPE_CUSTOM_CONTENT => !empty($section->title) || !empty($section->content) || !empty($data['image_url']),
             default => !empty($section->title) || !empty($section->content),
@@ -107,7 +109,7 @@ class HomeSectionService
             'show_stats' => (bool) ($config['show_stats'] ?? true),
             'image_url' => $config['image_url'] ?? $section->image_url ?? null,
             'button_text' => $section->button_text ?: __('frontend.explore_fabrics'),
-            'button_url' => $section->button_url ?: route('frontend.about'),
+            'button_url' => $section->button_url ?: route('frontend.about', ['locale' => current_locale()]),
         ];
     }
 
@@ -220,18 +222,44 @@ class HomeSectionService
     }
 
     /**
+     * Resolve Why Choose Us section cards.
+     */
+    protected function resolveWhyUs(HomeSection $section, array $config): array
+    {
+        $cards = collect($config['cards'] ?? [])
+            ->filter(fn($c) => !empty($c['is_active']))
+            ->sortBy('sort_order')
+            ->values();
+
+        return [
+            'cards' => $cards,
+            'subtitle' => $section->subtitle,
+            'content' => $section->content,
+            'background_style' => $section->background_style,
+        ];
+    }
+
+    /**
      * Resolve Custom Content Banner content.
      */
     protected function resolveCustomContent(HomeSection $section, array $config): array
     {
+        $primaryImg = $section->primaryImage?->url ?? $section->media->first()?->url ?? $section->image_url ?? $config['image_url'] ?? null;
+        $secondaryMedia = $section->media->where('is_primary', false)->first();
+        $secondaryImg = $secondaryMedia?->url ?? $config['secondary_image_url'] ?? null;
+
         return [
             'subtitle' => $section->subtitle,
             'content' => $section->content,
             'button_text' => $section->button_text,
             'button_url' => $section->button_url,
             'background_style' => $section->background_style,
-            'layout' => $config['layout'] ?? 'centered',
-            'image_url' => $config['image_url'] ?? $section->image_url ?? null,
+            'layout' => $config['layout'] ?? 'editorial_split',
+            'image_url' => $primaryImg,
+            'secondary_image_url' => $secondaryImg,
+            'badge_text_ar' => $config['badge_text_ar'] ?? null,
+            'badge_text_en' => $config['badge_text_en'] ?? null,
+            'highlights' => $config['highlights'] ?? null,
         ];
     }
 }

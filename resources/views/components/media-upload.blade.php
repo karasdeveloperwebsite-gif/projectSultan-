@@ -47,7 +47,7 @@
     </div>
 
     <!-- Existing Image Card (Edit Mode) -->
-    @if($existingUrl && !$file && (empty($url) || $source === 'local'))
+    @if($existingUrl && !$file)
         <div class="p-3.5 rounded-lg border {{ $isRemoving ? 'bg-rose-50 border-rose-200' : 'bg-brand-sand-light/50 border-brand-sand' }} transition">
             <div class="flex items-center justify-between gap-4">
                 <div class="flex items-center gap-3">
