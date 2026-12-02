@@ -18,9 +18,22 @@
 
     {{-- Flash Notifications --}}
     @if(session()->has('success'))
-        <div class="p-4 rounded-xl bg-brand-sage/15 border border-brand-sage text-brand-charcoal text-xs font-bold flex items-center justify-between">
-            <span>{{ session('success') }}</span>
-            <button type="button" onclick="this.parentElement.remove()" class="text-brand-charcoal/60 hover:text-brand-charcoal">&times;</button>
+        <div wire:key="section-flash-success" class="p-4 rounded-xl bg-brand-sage-light border border-brand-sage text-brand-charcoal text-xs font-bold flex items-center justify-between shadow-2xs">
+            <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-brand-sage"></span>
+                <span>{{ session('success') }}</span>
+            </div>
+            <button type="button" onclick="this.parentElement.remove()" class="text-brand-charcoal/60 hover:text-brand-charcoal text-sm leading-none">&times;</button>
+        </div>
+    @endif
+
+    @if(session()->has('error'))
+        <div wire:key="section-flash-error" class="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-bold flex items-center justify-between shadow-2xs">
+            <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-rose-600"></span>
+                <span>{{ session('error') }}</span>
+            </div>
+            <button type="button" onclick="this.parentElement.remove()" class="text-rose-700/70 hover:text-rose-900 text-sm leading-none">&times;</button>
         </div>
     @endif
 
@@ -40,7 +53,7 @@
             </thead>
             <tbody class="divide-y divide-brand-sand/40">
                 @forelse($sections as $section)
-                    <tr class="hover:bg-brand-ivory/50 transition">
+                    <tr wire:key="section-row-{{ $section->id }}" class="hover:bg-brand-ivory/50 transition">
                         <td class="px-4 py-3 text-center font-mono font-bold text-xs text-brand-charcoal">
                             {{ $section->sort_order }}
                         </td>
@@ -48,6 +61,11 @@
                             <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-brand-sand/40 text-brand-charcoal border border-brand-sand">
                                 <span>{{ __('admin.type_' . $section->type) }}</span>
                             </span>
+                            @if($section->isSystemRequired())
+                                <span class="ms-1 inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
+                                    {{ __('admin.system_required_badge') }}
+                                </span>
+                            @endif
                         </td>
                         <td class="px-4 py-3 text-brand-charcoal font-semibold">
                             {{ $section->title_ar ?: '—' }}
@@ -99,7 +117,7 @@
 
     {{-- Create / Edit Modal --}}
     @if($showModal)
-        <div class="fixed inset-0 z-50 overflow-y-auto bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div wire:key="section-form-modal" class="fixed inset-0 z-50 overflow-y-auto bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
             <div class="bg-white rounded-3xl border border-brand-sand shadow-2xl max-w-3xl w-full max-h-[90vh] flex flex-col overflow-hidden">
                 {{-- Modal Header --}}
                 <div class="p-6 border-b border-brand-sand/60 flex items-center justify-between bg-brand-ivory">
@@ -583,17 +601,20 @@
 
     {{-- Delete Confirmation Modal --}}
     @if($showDeleteModal)
-        <div class="fixed inset-0 z-50 overflow-y-auto bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div wire:key="section-delete-modal" class="fixed inset-0 z-50 overflow-y-auto bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
             <div class="bg-white rounded-3xl border border-brand-sand shadow-2xl max-w-md w-full p-6 space-y-4">
-                <div class="w-12 h-12 rounded-2xl bg-red-100 text-red-600 flex items-center justify-center mx-auto">
+                <div class="w-12 h-12 rounded-2xl {{ $deletingSectionProtected ? 'bg-amber-100 text-amber-700' : 'bg-red-100 text-red-600' }} flex items-center justify-center mx-auto">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                     </svg>
                 </div>
                 <div class="text-center space-y-2">
                     <h3 class="text-base font-black text-brand-charcoal">{{ __('admin.delete_section') }}</h3>
+                    @if($deletingSectionTitle)
+                        <p class="text-xs font-bold text-brand-copper">{{ $deletingSectionTitle }}</p>
+                    @endif
                     <p class="text-xs text-brand-charcoal/70">
-                        {{ __('admin.confirm_delete_section') }}
+                        {{ $deletingSectionProtected ? __('admin.system_section_cannot_be_deleted') : __('admin.confirm_delete_section') }}
                     </p>
                 </div>
                 <div class="flex items-center justify-center gap-3 pt-2">
@@ -604,7 +625,8 @@
                     </button>
                     <button type="button"
                             wire:click="delete"
-                            class="px-5 py-2 rounded-xl text-xs font-bold text-white bg-red-600 hover:bg-red-700 transition">
+                            wire:loading.attr="disabled"
+                            class="px-5 py-2 rounded-xl text-xs font-bold text-white bg-red-600 hover:bg-red-700 transition disabled:opacity-50">
                         {{ __('admin.delete') }}
                     </button>
                 </div>
@@ -614,7 +636,7 @@
 
     {{-- Why Choose Us Card Create/Edit Sub-Modal --}}
     @if($showCardModal)
-        <div class="fixed inset-0 z-[60] overflow-y-auto bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div wire:key="section-card-modal" class="fixed inset-0 z-[60] overflow-y-auto bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
             <div class="bg-white rounded-3xl border border-brand-sand shadow-2xl max-w-lg w-full overflow-hidden flex flex-col max-h-[90vh]">
                 <div class="p-5 border-b border-brand-sand/60 flex items-center justify-between bg-brand-ivory">
                     <h4 class="text-sm font-black text-brand-charcoal">

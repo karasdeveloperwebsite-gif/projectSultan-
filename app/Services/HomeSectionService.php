@@ -86,9 +86,12 @@ class HomeSectionService
      */
     protected function resolveHeroSlider(array $config): array
     {
-        $query = Slider::active()->ordered();
+        $query = Slider::forTargetPage(Slider::PAGE_HOME)
+            ->current()
+            ->ordered()
+            ->with(['primaryImage', 'media']);
 
-        if (!empty($config['slider_id'])) {
+        if (! empty($config['slider_id'])) {
             $query->where('id', $config['slider_id']);
         }
 
@@ -96,6 +99,8 @@ class HomeSectionService
             'sliders' => $query->get(),
             'autoplay' => (bool) ($config['autoplay'] ?? true),
             'interval_ms' => (int) ($config['interval_ms'] ?? 6000),
+            'variant' => 'hero',
+            'show_fallback' => false,
         ];
     }
 

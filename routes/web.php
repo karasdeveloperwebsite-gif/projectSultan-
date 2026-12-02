@@ -10,6 +10,9 @@ use App\Livewire\Admin\Categories\CategoryIndex;
 use App\Livewire\Admin\Collections\CollectionCreate;
 use App\Livewire\Admin\Collections\CollectionEdit;
 use App\Livewire\Admin\Collections\CollectionIndex;
+use App\Livewire\Admin\CustomerReviews\CustomerReviewCreate;
+use App\Livewire\Admin\CustomerReviews\CustomerReviewEdit;
+use App\Livewire\Admin\CustomerReviews\CustomerReviewIndex;
 use App\Livewire\Admin\Dashboard\Overview;
 use App\Livewire\Admin\Gallery\GalleryCreate;
 use App\Livewire\Admin\Gallery\GalleryEdit;
@@ -63,7 +66,7 @@ Route::prefix('{locale}')
 // Public Digital Showroom Route
 Route::get('/showroom', function () {
     return view('welcome', [
-        'sliders' => \App\Models\Slider::active()->ordered()->get(),
+        'sliders' => \App\Models\Slider::forTargetPage(\App\Models\Slider::PAGE_HOME)->current()->ordered()->with(['primaryImage', 'media'])->get(),
         'categories' => \App\Models\Category::with('media')->take(6)->get(),
         'collections' => \App\Models\Collection::with('media')->take(4)->get(),
         'products' => \App\Models\Product::published()->featured()->with(['category', 'media'])->take(8)->get(),
@@ -119,6 +122,11 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::get('/gallery', GalleryIndex::class)->name('gallery');
     Route::get('/gallery/create', GalleryCreate::class)->name('gallery.create');
     Route::get('/gallery/{galleryItem}/edit', GalleryEdit::class)->name('gallery.edit');
+
+    // Customer Reviews
+    Route::get('/customer-reviews', CustomerReviewIndex::class)->name('customer-reviews');
+    Route::get('/customer-reviews/create', CustomerReviewCreate::class)->name('customer-reviews.create');
+    Route::get('/customer-reviews/{customerReview}/edit', CustomerReviewEdit::class)->name('customer-reviews.edit');
 
     // Pages
     Route::get('/pages', PageIndex::class)->name('pages');

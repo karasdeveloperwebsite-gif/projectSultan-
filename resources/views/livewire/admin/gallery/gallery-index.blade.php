@@ -35,7 +35,15 @@
                     </div>
 
                     <div class="p-3">
-                        <div class="font-bold text-sm text-brand-charcoal truncate">{{ $item->title_en ?: 'Untitled' }}</div>
+                        <div class="flex items-center justify-between gap-1">
+                            <div class="font-bold text-sm text-brand-charcoal truncate">{{ $item->title_en ?: 'Untitled' }}</div>
+                            @if($item->is_video)
+                                <span class="inline-flex items-center gap-1 text-[9px] font-bold uppercase text-brand-copper bg-brand-copper/10 px-1.5 py-0.5 rounded shrink-0">
+                                    <svg class="w-2.5 h-2.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                                    {{ $item->video_type ?? 'Video' }}
+                                </span>
+                            @endif
+                        </div>
                         <div class="text-xs text-brand-charcoal/80 font-medium truncate">{{ $item->title_ar ?: 'بدون عنوان' }}</div>
                         @if($item->description_en)
                             <p class="text-xs text-brand-charcoal/60 mt-1 line-clamp-2">{{ $item->description_en }}</p>

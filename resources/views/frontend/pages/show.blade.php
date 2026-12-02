@@ -3,8 +3,14 @@
         {{ $page->meta_title ?: $page->title }} — {{ __('frontend.hero_title') }}
     </x-slot:title>
 
-    {{-- Optional Hero Slider for Dynamic Page --}}
-    @if($page->show_slider && $page->slider && $page->slider->image_url)
+    {{-- Dynamic Sliders assigned to this CMS Page --}}
+    @php
+        $dynamicPageKey = \App\Models\Slider::resolvePageKey($page);
+    @endphp
+    <livewire:frontend.dynamic-slider :page-key="$dynamicPageKey" variant="page" />
+
+    {{-- Legacy Hero Slider for Dynamic Page --}}
+    @if($page->show_slider && $page->slider && $page->slider->image_url && $page->slider->page_key !== $dynamicPageKey)
         <section class="relative bg-[#3B3029] text-white overflow-hidden py-16 sm:py-24 border-b border-[#E9DDCC]">
             <div class="absolute inset-0 z-0 opacity-40">
                 <img src="{{ $page->slider->image_url }}" alt="{{ $page->slider->title }}" class="w-full h-full object-cover">

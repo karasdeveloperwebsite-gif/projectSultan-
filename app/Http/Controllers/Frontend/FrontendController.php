@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Frontend;
 use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\Collection;
+use App\Models\CustomerReview;
 use App\Models\GalleryItem;
 use App\Models\HomeSection;
 use App\Models\Page;
@@ -20,12 +21,13 @@ class FrontendController extends Controller
      */
     public function home(HomeSectionService $sectionService): View
     {
-        $sliders = Slider::active()->ordered()->get();
+        $sliders = Slider::forTargetPage(Slider::PAGE_HOME)->current()->ordered()->with(['primaryImage', 'media'])->get();
         $categories = Category::where('is_active', true)->withCount('products')->orderBy('sort_order')->take(8)->get();
         $collections = Collection::published()->featured()->ordered()->with('media')->take(4)->get();
         $featuredProducts = Product::published()->featured()->with(['category', 'media'])->ordered()->take(8)->get();
         $latestProducts = Product::published()->latest()->with(['category', 'media'])->take(8)->get();
         $gallery = GalleryItem::active()->ordered()->with('media')->take(6)->get();
+        $customerReviews = CustomerReview::active()->homepageOrdered()->with('media')->take(8)->get();
         $sections = HomeSection::active()->ordered()->get();
         $renderableSections = $sectionService->getRenderableSections();
 
@@ -36,6 +38,7 @@ class FrontendController extends Controller
             'featuredProducts' => $featuredProducts,
             'latestProducts' => $latestProducts,
             'gallery' => $gallery,
+            'customerReviews' => $customerReviews,
             'sections' => $sections,
             'renderableSections' => $renderableSections,
         ]);

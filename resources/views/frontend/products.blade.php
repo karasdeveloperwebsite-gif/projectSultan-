@@ -3,6 +3,9 @@
         {{ __('frontend.catalog_title') }}
     </x-slot:title>
 
+    {{-- Dynamic Page Sliders --}}
+    <livewire:frontend.dynamic-slider :page-key="\App\Models\Slider::PAGE_PRODUCTS" variant="page" />
+
     <div class="py-10 sm:py-14 bg-[#FAF7F1]">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
             {{-- Breadcrumb & Header --}}

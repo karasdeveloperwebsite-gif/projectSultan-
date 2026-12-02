@@ -231,9 +231,63 @@ class HomeSectionManagementTest extends TestCase
         Livewire::test(HomeSectionIndex::class)
             ->call('confirmDelete', $section->id)
             ->assertSet('showDeleteModal', true)
-            ->call('delete');
+            ->call('delete')
+            ->assertSet('showDeleteModal', false)
+            ->assertSee(__('admin.section_deleted'));
 
         $this->assertDatabaseMissing('home_sections', ['id' => $section->id]);
+    }
+
+    public function test_admin_cannot_delete_system_required_section(): void
+    {
+        $this->actingAs($this->admin);
+
+        $protectedSection = HomeSection::factory()->create([
+            'section_key' => 'hero_slider',
+            'title_ar' => 'سلايدر الرئيسية',
+            'title_en' => 'Hero Slider',
+        ]);
+
+        $this->assertTrue($protectedSection->isSystemRequired());
+        $this->assertFalse($protectedSection->canBeDeleted());
+
+        Livewire::test(HomeSectionIndex::class)
+            ->call('confirmDelete', $protectedSection->id)
+            ->assertSet('showDeleteModal', true)
+            ->assertSet('deletingSectionProtected', true)
+            ->call('delete')
+            ->assertSet('showDeleteModal', false)
+            ->assertSee(__('admin.system_section_cannot_be_deleted'));
+
+        $this->assertDatabaseHas('home_sections', ['id' => $protectedSection->id]);
+    }
+
+    public function test_deleting_section_with_media_cleans_up_media_and_refreshes_table(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('public');
+        $this->actingAs($this->admin);
+
+        $section = HomeSection::factory()->create([
+            'section_key' => 'deletable_media_section',
+            'title_ar' => 'قسم للحذف مع وسائط',
+            'title_en' => 'Deletable Media Section',
+        ]);
+
+        $file = \Illuminate\Http\UploadedFile::fake()->image('section-banner.jpg', 800, 600);
+        $media = app(\App\Services\MediaService::class)->attachLocal($section, $file, true, 'صورة', 'Image', 'public', 'sections');
+
+        \Illuminate\Support\Facades\Storage::disk('public')->assertExists($media->path);
+
+        Livewire::test(HomeSectionIndex::class)
+            ->assertSee('Deletable Media Section')
+            ->call('confirmDelete', $section->id)
+            ->call('delete')
+            ->assertDontSee('Deletable Media Section')
+            ->assertSee(__('admin.section_deleted'));
+
+        $this->assertDatabaseMissing('home_sections', ['id' => $section->id]);
+        $this->assertDatabaseMissing('media', ['id' => $media->id]);
+        \Illuminate\Support\Facades\Storage::disk('public')->assertMissing($media->path);
     }
 
     public function test_invalid_section_configuration_rejected(): void

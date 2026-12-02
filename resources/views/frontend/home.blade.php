@@ -27,7 +27,7 @@
         {{-- 2. CURATED LUXURY FALLBACK (SECTIONS 01 - 08)                             --}}
         {{-- ========================================================================= --}}
         {{-- Section 01: Hero Slider --}}
-        <x-frontend.sections.hero-slider :section="null" :data="['sliders' => $sliders]" />
+        <livewire:frontend.dynamic-slider :page-key="\App\Models\Slider::PAGE_HOME" variant="hero" :show-fallback="true" />
 
         {{-- Section 02: Brand Introduction --}}
         <x-frontend.sections.brand-story :section="null" :data="[]" />
@@ -59,6 +59,11 @@
 
         {{-- Section 08: Why Sultan (Brand Advantages) --}}
         <x-frontend.sections.why-sultan />
+    @endif
+
+    {{-- Customer Reviews — آراء عملائنا --}}
+    @if(isset($customerReviews) && $customerReviews->isNotEmpty())
+        <x-frontend.sections.customer-reviews :reviews="$customerReviews" />
     @endif
 
     {{-- ========================================================================= --}}

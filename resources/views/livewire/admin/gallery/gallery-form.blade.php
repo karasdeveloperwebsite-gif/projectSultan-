@@ -90,6 +90,7 @@
             :url="$form->image_url"
             :existing-url="$form->existing_image_url"
             :is-removing="$form->remove_image"
+            :allow-video="true"
             :title="__('admin.media_and_images')"
         />
 

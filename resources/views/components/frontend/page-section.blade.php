@@ -425,25 +425,66 @@
         @break
 
     {{-- =========================================================================
-         6. OUR VISION, MISSION & VALUES — Deep Olive Statement Manifesto
+         6. OUR VISION, MISSION, VALUES & GOALS — Deep Olive Statement Manifesto
          ========================================================================= --}}
     @case(\App\Models\PageSection::TYPE_VISION_MISSION)
         @php
-            $vision = $locale === 'ar' ? ($config['vision_ar'] ?? '') : ($config['vision_en'] ?? '');
-            $mission = $locale === 'ar' ? ($config['mission_ar'] ?? '') : ($config['mission_en'] ?? '');
-            $values = $config['values'] ?? [];
-            if (is_string($values)) {
-                $values = [
-                    ['title_ar' => 'قيمنا الجوهرية', 'title_en' => 'Core Values', 'desc_ar' => $values, 'desc_en' => $values]
-                ];
+            $visionActive = array_key_exists('vision_active', $config) ? (bool) $config['vision_active'] : true;
+            $visionTitle = $locale === 'ar'
+                ? ($config['vision_title_ar'] ?? 'رؤيتنا')
+                : ($config['vision_title_en'] ?? 'Our Vision');
+            $vision = $locale === 'ar'
+                ? ($config['vision_ar'] ?? $config['vision_en'] ?? '')
+                : ($config['vision_en'] ?? $config['vision_ar'] ?? '');
+            $visionIcon = $config['vision_icon'] ?? '👁️';
+            $visionImage = $config['vision_image_url'] ?? '';
+            $showVision = $visionActive && trim((string) $vision) !== '';
+
+            $missionActive = array_key_exists('mission_active', $config) ? (bool) $config['mission_active'] : true;
+            $missionTitle = $locale === 'ar'
+                ? ($config['mission_title_ar'] ?? 'رسالتنا')
+                : ($config['mission_title_en'] ?? 'Our Mission');
+            $mission = $locale === 'ar'
+                ? ($config['mission_ar'] ?? $config['mission_en'] ?? '')
+                : ($config['mission_en'] ?? $config['mission_ar'] ?? '');
+            $missionIcon = $config['mission_icon'] ?? '🏛️';
+            $missionImage = $config['mission_image_url'] ?? '';
+            $showMission = $missionActive && trim((string) $mission) !== '';
+
+            $rawValues = $config['values'] ?? [];
+            if (is_string($rawValues) && trim($rawValues) !== '') {
+                $rawValues = [[
+                    'title_ar' => 'قيمنا الجوهرية',
+                    'title_en' => 'Core Values',
+                    'desc_ar' => $rawValues,
+                    'desc_en' => $rawValues,
+                    'is_active' => true,
+                    'sort_order' => 1,
+                ]];
+            } elseif (! is_array($rawValues)) {
+                $rawValues = [];
             }
+
+            $activeValues = collect($rawValues)
+                ->filter(fn ($v) => ! array_key_exists('is_active', $v) || (bool) $v['is_active'])
+                ->sortBy(fn ($v, $idx) => (int) ($v['sort_order'] ?? $idx))
+                ->values();
+
+            $rawGoals = is_array($config['goals'] ?? null) ? $config['goals'] : [];
+            $activeGoals = collect($rawGoals)
+                ->filter(fn ($g) => ! array_key_exists('is_active', $g) || (bool) $g['is_active'])
+                ->sortBy(fn ($g, $idx) => (int) ($g['sort_order'] ?? $idx))
+                ->values();
+
+            $hasAnyContent = $showVision || $showMission || $activeValues->isNotEmpty() || $activeGoals->isNotEmpty();
         @endphp
+        @if($hasAnyContent)
         <section class="py-16 sm:py-24 bg-[#424936] text-[#FAF7F1] border-b border-[#E9DDCC]/30 relative overflow-hidden">
             {{-- Decorative Subtle Watermark --}}
             <div class="absolute -end-16 -top-16 w-96 h-96 rounded-full bg-white/5 blur-3xl pointer-events-none"></div>
 
             <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
-                
+
                 {{-- Header --}}
                 <div class="text-center max-w-2xl mx-auto space-y-2">
                     <span class="text-xs font-bold uppercase tracking-widest text-[#C5A46D] block">
@@ -459,55 +500,96 @@
                     @endif
                 </div>
 
-                {{-- Two Primary Columns: Vision & Mission --}}
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
-                    {{-- Vision --}}
-                    <div class="rounded-3xl p-8 bg-white/5 border border-white/10 backdrop-blur-sm space-y-4 hover:border-[#C5A46D]/60 transition duration-300">
-                        <div class="w-12 h-12 rounded-2xl bg-[#C5A46D]/20 text-[#C5A46D] flex items-center justify-center text-xl font-bold">
-                            👁️
-                        </div>
-                        <h3 class="text-xl font-black text-white">
-                            {{ $locale === 'ar' ? 'رؤيتنا' : 'Our Vision' }}
-                        </h3>
-                        <p class="text-xs sm:text-sm text-[#FAF7F1]/85 leading-relaxed">
-                            {{ $vision ?: ($locale === 'ar' ? 'أن نكون الوجهة الأولى والمرجع الأوثق لعشاق الأقمشة الملكية الراقية في العالم العربي.' : 'To be the preeminent destination and benchmark for royal menswear fabrics in the region.') }}
-                        </p>
-                    </div>
+                {{-- Vision & Mission --}}
+                @if($showVision || $showMission)
+                    <div class="grid grid-cols-1 {{ ($showVision && $showMission) ? 'md:grid-cols-2' : '' }} gap-8">
+                        @if($showVision)
+                            <div class="rounded-3xl p-8 bg-white/5 border border-white/10 backdrop-blur-sm space-y-4 hover:border-[#C5A46D]/60 transition duration-300 text-start">
+                                @if(!empty($visionImage))
+                                    <img src="{{ $visionImage }}" alt="{{ $visionTitle }}" class="w-14 h-14 rounded-2xl object-cover border border-white/15">
+                                @elseif(!empty($visionIcon))
+                                    <div class="w-12 h-12 rounded-2xl bg-[#C5A46D]/20 text-[#C5A46D] flex items-center justify-center text-xl font-bold">
+                                        {{ $visionIcon }}
+                                    </div>
+                                @endif
+                                <h3 class="text-xl font-black text-white">{{ $visionTitle }}</h3>
+                                <p class="text-xs sm:text-sm text-[#FAF7F1]/85 leading-relaxed">{{ $vision }}</p>
+                            </div>
+                        @endif
 
-                    {{-- Mission --}}
-                    <div class="rounded-3xl p-8 bg-white/5 border border-white/10 backdrop-blur-sm space-y-4 hover:border-[#C5A46D]/60 transition duration-300">
-                        <div class="w-12 h-12 rounded-2xl bg-[#C5A46D]/20 text-[#C5A46D] flex items-center justify-center text-xl font-bold">
-                            🏛️
-                        </div>
-                        <h3 class="text-xl font-black text-white">
-                            {{ $locale === 'ar' ? 'رسالتنا' : 'Our Mission' }}
-                        </h3>
-                        <p class="text-xs sm:text-sm text-[#FAF7F1]/85 leading-relaxed">
-                            {{ $mission ?: ($locale === 'ar' ? 'تزويد عملائنا بأفخر المنسوجات الطبيعية مباشرة من مصانعها العالمية مع تقديم استشارات تفصيل دقيقة واحترافية.' : 'Supplying clients with elite natural fabrics direct from global mills accompanied by bespoke tailoring guidance.') }}
-                        </p>
+                        @if($showMission)
+                            <div class="rounded-3xl p-8 bg-white/5 border border-white/10 backdrop-blur-sm space-y-4 hover:border-[#C5A46D]/60 transition duration-300 text-start">
+                                @if(!empty($missionImage))
+                                    <img src="{{ $missionImage }}" alt="{{ $missionTitle }}" class="w-14 h-14 rounded-2xl object-cover border border-white/15">
+                                @elseif(!empty($missionIcon))
+                                    <div class="w-12 h-12 rounded-2xl bg-[#C5A46D]/20 text-[#C5A46D] flex items-center justify-center text-xl font-bold">
+                                        {{ $missionIcon }}
+                                    </div>
+                                @endif
+                                <h3 class="text-xl font-black text-white">{{ $missionTitle }}</h3>
+                                <p class="text-xs sm:text-sm text-[#FAF7F1]/85 leading-relaxed">{{ $mission }}</p>
+                            </div>
+                        @endif
                     </div>
-                </div>
+                @endif
 
-                {{-- Core Values Manifesto Grid --}}
-                @if(count($values) > 0)
+                {{-- Core Values Grid --}}
+                @if($activeValues->isNotEmpty())
                     <div class="pt-6 border-t border-white/10">
                         <h4 class="text-xs font-bold uppercase tracking-widest text-[#C5A46D] text-center mb-6">
-                            {{ $locale === 'ar' ? 'القيم الجوهرية الثابتة' : 'Core Enduring Principles' }}
+                            {{ $locale === 'ar' ? 'القيم الجوهرية' : 'Core Values' }}
                         </h4>
                         <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                            @foreach($values as $val)
+                            @foreach($activeValues as $val)
                                 @php
                                     $vTitle = $locale === 'ar' ? ($val['title_ar'] ?? $val['title_en'] ?? '') : ($val['title_en'] ?? $val['title_ar'] ?? '');
                                     $vDesc = $locale === 'ar' ? ($val['desc_ar'] ?? $val['desc_en'] ?? '') : ($val['desc_en'] ?? $val['desc_ar'] ?? '');
+                                    $vIcon = $val['icon'] ?? '';
                                 @endphp
                                 <div class="p-6 rounded-2xl bg-black/15 border border-white/5 space-y-2 text-start">
                                     <div class="flex items-center gap-2">
-                                        <span class="w-1.5 h-1.5 rounded-full bg-[#C5A46D]"></span>
+                                        @if(!empty($vIcon))
+                                            <span class="text-base">{{ $vIcon }}</span>
+                                        @else
+                                            <span class="w-1.5 h-1.5 rounded-full bg-[#C5A46D]"></span>
+                                        @endif
                                         <h5 class="text-sm font-bold text-white">{{ $vTitle }}</h5>
                                     </div>
-                                    <p class="text-xs text-[#FAF7F1]/75 leading-relaxed">
-                                        {{ $vDesc }}
-                                    </p>
+                                    @if(!empty($vDesc))
+                                        <p class="text-xs text-[#FAF7F1]/75 leading-relaxed">{{ $vDesc }}</p>
+                                    @endif
+                                </div>
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
+
+                {{-- Strategic Goals Grid --}}
+                @if($activeGoals->isNotEmpty())
+                    <div class="pt-6 border-t border-white/10">
+                        <h4 class="text-xs font-bold uppercase tracking-widest text-[#C5A46D] text-center mb-6">
+                            {{ $locale === 'ar' ? 'أهدافنا الاستراتيجية' : 'Our Goals' }}
+                        </h4>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                            @foreach($activeGoals as $goal)
+                                @php
+                                    $gTitle = $locale === 'ar' ? ($goal['title_ar'] ?? $goal['title_en'] ?? '') : ($goal['title_en'] ?? $goal['title_ar'] ?? '');
+                                    $gDesc = $locale === 'ar' ? ($goal['desc_ar'] ?? $goal['desc_en'] ?? '') : ($goal['desc_en'] ?? $goal['desc_ar'] ?? '');
+                                    $gIcon = $goal['icon'] ?? '';
+                                    $gImage = $goal['image_url'] ?? '';
+                                @endphp
+                                <div class="p-6 rounded-2xl bg-white/5 border border-white/10 space-y-3 text-start hover:border-[#C5A46D]/50 transition">
+                                    @if(!empty($gImage))
+                                        <img src="{{ $gImage }}" alt="{{ $gTitle }}" class="w-full h-32 rounded-xl object-cover border border-white/10">
+                                    @elseif(!empty($gIcon))
+                                        <div class="w-10 h-10 rounded-xl bg-[#C5A46D]/20 text-[#C5A46D] flex items-center justify-center text-lg">
+                                            {{ $gIcon }}
+                                        </div>
+                                    @endif
+                                    <h5 class="text-sm font-bold text-white">{{ $gTitle }}</h5>
+                                    @if(!empty($gDesc))
+                                        <p class="text-xs text-[#FAF7F1]/75 leading-relaxed">{{ $gDesc }}</p>
+                                    @endif
                                 </div>
                             @endforeach
                         </div>
@@ -516,6 +598,7 @@
 
             </div>
         </section>
+        @endif
         @break
 
     {{-- =========================================================================

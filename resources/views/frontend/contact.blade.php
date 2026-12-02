@@ -3,6 +3,9 @@
         {{ __('frontend.contact') }}
     </x-slot:title>
 
+    {{-- Dynamic Page Sliders --}}
+    <livewire:frontend.dynamic-slider :page-key="\App\Models\Slider::PAGE_CONTACT" variant="page" />
+
     {{-- Contact Header --}}
     <section class="py-12 sm:py-16 bg-gradient-to-b from-[#F5EEE4] to-[#FAF7F1] border-b border-[#E9DDCC]">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">

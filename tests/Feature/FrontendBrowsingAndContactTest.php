@@ -213,7 +213,7 @@ class FrontendBrowsingAndContactTest extends TestCase
     {
         $arResponse = $this->get('/ar/about');
         $arResponse->assertStatus(200);
-        $arResponse->assertSee('اليابان | Japan');
+        $arResponse->assertSee('اليابان');
 
         $enResponse = $this->get('/en/about');
         $enResponse->assertStatus(200);

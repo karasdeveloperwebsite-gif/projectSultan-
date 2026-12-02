@@ -100,6 +100,9 @@
     {{-- Luxury Floating Contact Button --}}
     <x-frontend.floating-contact-button />
 
+    {{-- Shared Media Player Modal --}}
+    <x-frontend.media-player-modal />
+
     @livewireScripts
     @stack('scripts')
 </body>

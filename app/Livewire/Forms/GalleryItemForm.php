@@ -67,7 +67,7 @@ class GalleryItemForm extends Form
             'is_active' => ['boolean'],
             'sort_order' => ['integer', 'min:0'],
             'image_source' => ['required', 'in:local,external'],
-            'image_file' => ['nullable', 'image', 'max:4096'],
+            'image_file' => ['nullable', 'file', 'mimes:jpeg,jpg,png,webp,svg,mp4,webm,ogg,mov', 'max:51200'],
             'image_url' => ['nullable', 'url', 'max:500'],
         ];
     }
@@ -81,9 +81,9 @@ class GalleryItemForm extends Form
             'description_ar' => __('admin.description_ar'),
             'is_active' => __('admin.active'),
             'sort_order' => __('admin.sort_order'),
-            'image_source' => 'image source',
-            'image_file' => 'uploaded image file',
-            'image_url' => 'external image URL',
+            'image_source' => __('admin.media_source') ?? 'media source',
+            'image_file' => __('admin.media_file') ?? 'media file',
+            'image_url' => __('admin.media_url') ?? 'media URL',
         ];
     }
 

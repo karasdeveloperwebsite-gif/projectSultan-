@@ -46,6 +46,7 @@ class SliderEdit extends Component
             'isEditing' => true,
             'slider' => $this->slider,
             'heading' => __('admin.edit_slider'),
+            'groupedTargetPages' => Slider::groupedTargetPages(),
         ]);
     }
 }

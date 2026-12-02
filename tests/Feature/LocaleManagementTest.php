@@ -220,7 +220,7 @@ class LocaleManagementTest extends TestCase
             '/admin/collections' => 'المجموعات',
             '/admin/collections/create' => 'إنشاء مجموعة جديدة',
             '/admin/sliders' => 'الشرائح الإعلانية',
-            '/admin/sliders/create' => 'إنشاء شريحة رئيسية جديدة',
+            '/admin/sliders/create' => 'إنشاء شريحة عرض جديدة',
             '/admin/gallery' => 'معرض الصور',
             '/admin/gallery/create' => 'إضافة صورة للمعرض',
             '/admin/pages' => 'الصفحات الثابتة',

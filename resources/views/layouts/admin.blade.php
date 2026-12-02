@@ -70,6 +70,11 @@
                    style="{{ request()->routeIs('admin.gallery*') ? 'background-color: #A85F3D !important; color: #FAF7F1 !important;' : 'color: #E9DDCC !important;' }}">
                     <span>{{ __('admin.gallery') }}</span>
                 </a>
+                <a href="{{ route('admin.customer-reviews') }}"
+                   class="admin-nav-item flex items-center px-3 py-2 rounded-lg font-medium transition {{ request()->routeIs('admin.customer-reviews*') ? 'active font-semibold shadow-xs' : '' }}"
+                   style="{{ request()->routeIs('admin.customer-reviews*') ? 'background-color: #A85F3D !important; color: #FAF7F1 !important;' : 'color: #E9DDCC !important;' }}">
+                    <span>{{ __('admin.customer_reviews') }}</span>
+                </a>
 
                 <div class="pt-4 pb-1 text-[11px] font-bold uppercase tracking-wider px-3 select-none" style="color: #C5B8A5 !important;">
                     {{ __('admin.content') }}

@@ -40,6 +40,7 @@ class SliderCreate extends Component
         return view('livewire.admin.sliders.slider-form', [
             'isEditing' => false,
             'heading' => __('admin.create_slider'),
+            'groupedTargetPages' => Slider::groupedTargetPages(),
         ]);
     }
 }

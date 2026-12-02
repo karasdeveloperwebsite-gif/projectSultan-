@@ -162,7 +162,7 @@
                                 'icon' => '📄',
                             ];
                         @endphp
-                        <div class="admin-card p-4 transition-all duration-200 border-s-4 {{ $sec->is_active ? 'border-s-emerald-600' : 'border-s-slate-300 opacity-75' }} hover:shadow-md">
+                        <div wire:key="page-section-{{ $sec->id }}" class="admin-card p-4 transition-all duration-200 border-s-4 {{ $sec->is_active ? 'border-s-emerald-600' : 'border-s-slate-300 opacity-75' }} hover:shadow-md">
                             <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
                                 <!-- Section Details -->
                                 <div class="flex items-start sm:items-center gap-3">
@@ -858,37 +858,161 @@
                                 </div>
                             </div>
 
-                        <!-- 4. VISION & MISSION SECTION -->
+                        <!-- 4. VISION, MISSION, VALUES & GOALS SECTION -->
                         @elseif($sectionType === \App\Models\PageSection::TYPE_VISION_MISSION)
-                            <div class="space-y-3">
-                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                    <div>
-                                        <label class="block text-xs font-bold text-brand-charcoal">الرؤية (Vision AR)</label>
-                                        <textarea wire:model="sectionConfig.vision_ar" rows="2" dir="rtl" class="admin-input mt-1 block w-full text-xs"></textarea>
+                            <div class="space-y-5">
+                                {{-- Vision Block --}}
+                                <div class="p-4 rounded-xl bg-white border border-brand-sand space-y-3">
+                                    <div class="flex items-center justify-between border-b border-brand-sand/50 pb-2">
+                                        <span class="text-xs font-bold text-brand-charcoal">👁️ الرؤية (Vision)</span>
+                                        <label class="inline-flex items-center gap-2 text-xs font-bold text-brand-charcoal cursor-pointer">
+                                            <input type="checkbox" wire:model="sectionConfig.vision_active" class="w-4 h-4 text-brand-copper border-brand-sand rounded">
+                                            <span>مفعل / Active</span>
+                                        </label>
+                                    </div>
+                                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                        <div>
+                                            <label class="block text-[11px] font-bold text-brand-charcoal/80">عنوان الرؤية (AR)</label>
+                                            <input type="text" wire:model="sectionConfig.vision_title_ar" dir="rtl" placeholder="رؤيتنا" class="admin-input mt-1 block w-full text-xs">
+                                        </div>
+                                        <div>
+                                            <label class="block text-[11px] font-bold text-brand-charcoal/80">Vision Title (EN)</label>
+                                            <input type="text" wire:model="sectionConfig.vision_title_en" dir="ltr" placeholder="Our Vision" class="admin-input mt-1 block w-full text-xs">
+                                        </div>
+                                        <div>
+                                            <label class="block text-[11px] font-bold text-brand-charcoal/80">الأيقونة (Icon)</label>
+                                            <input type="text" wire:model="sectionConfig.vision_icon" placeholder="👁️" class="admin-input mt-1 block w-full text-xs text-center">
+                                        </div>
+                                    </div>
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                        <div>
+                                            <label class="block text-[11px] font-bold text-brand-charcoal/80">وصف الرؤية (AR)</label>
+                                            <textarea wire:model="sectionConfig.vision_ar" rows="2" dir="rtl" class="admin-input mt-1 block w-full text-xs"></textarea>
+                                        </div>
+                                        <div>
+                                            <label class="block text-[11px] font-bold text-brand-charcoal/80">Vision Description (EN)</label>
+                                            <textarea wire:model="sectionConfig.vision_en" rows="2" dir="ltr" class="admin-input mt-1 block w-full text-xs"></textarea>
+                                        </div>
                                     </div>
                                     <div>
-                                        <label class="block text-xs font-bold text-brand-charcoal">Vision (EN)</label>
-                                        <textarea wire:model="sectionConfig.vision_en" rows="2" dir="ltr" class="admin-input mt-1 block w-full text-xs"></textarea>
+                                        <label class="block text-[11px] font-bold text-brand-charcoal/80">رابط صورة اختياري (Optional Image URL)</label>
+                                        <input type="url" wire:model="sectionConfig.vision_image_url" dir="ltr" placeholder="https://..." class="admin-input mt-1 block w-full text-xs font-mono">
                                     </div>
                                 </div>
-                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                    <div>
-                                        <label class="block text-xs font-bold text-brand-charcoal">الرسالة (Mission AR)</label>
-                                        <textarea wire:model="sectionConfig.mission_ar" rows="2" dir="rtl" class="admin-input mt-1 block w-full text-xs"></textarea>
+
+                                {{-- Mission Block --}}
+                                <div class="p-4 rounded-xl bg-white border border-brand-sand space-y-3">
+                                    <div class="flex items-center justify-between border-b border-brand-sand/50 pb-2">
+                                        <span class="text-xs font-bold text-brand-charcoal">🏛️ الرسالة (Mission)</span>
+                                        <label class="inline-flex items-center gap-2 text-xs font-bold text-brand-charcoal cursor-pointer">
+                                            <input type="checkbox" wire:model="sectionConfig.mission_active" class="w-4 h-4 text-brand-copper border-brand-sand rounded">
+                                            <span>مفعل / Active</span>
+                                        </label>
+                                    </div>
+                                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                        <div>
+                                            <label class="block text-[11px] font-bold text-brand-charcoal/80">عنوان الرسالة (AR)</label>
+                                            <input type="text" wire:model="sectionConfig.mission_title_ar" dir="rtl" placeholder="رسالتنا" class="admin-input mt-1 block w-full text-xs">
+                                        </div>
+                                        <div>
+                                            <label class="block text-[11px] font-bold text-brand-charcoal/80">Mission Title (EN)</label>
+                                            <input type="text" wire:model="sectionConfig.mission_title_en" dir="ltr" placeholder="Our Mission" class="admin-input mt-1 block w-full text-xs">
+                                        </div>
+                                        <div>
+                                            <label class="block text-[11px] font-bold text-brand-charcoal/80">الأيقونة (Icon)</label>
+                                            <input type="text" wire:model="sectionConfig.mission_icon" placeholder="🏛️" class="admin-input mt-1 block w-full text-xs text-center">
+                                        </div>
+                                    </div>
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                        <div>
+                                            <label class="block text-[11px] font-bold text-brand-charcoal/80">وصف الرسالة (AR)</label>
+                                            <textarea wire:model="sectionConfig.mission_ar" rows="2" dir="rtl" class="admin-input mt-1 block w-full text-xs"></textarea>
+                                        </div>
+                                        <div>
+                                            <label class="block text-[11px] font-bold text-brand-charcoal/80">Mission Description (EN)</label>
+                                            <textarea wire:model="sectionConfig.mission_en" rows="2" dir="ltr" class="admin-input mt-1 block w-full text-xs"></textarea>
+                                        </div>
                                     </div>
                                     <div>
-                                        <label class="block text-xs font-bold text-brand-charcoal">Mission (EN)</label>
-                                        <textarea wire:model="sectionConfig.mission_en" rows="2" dir="ltr" class="admin-input mt-1 block w-full text-xs"></textarea>
+                                        <label class="block text-[11px] font-bold text-brand-charcoal/80">رابط صورة اختياري (Optional Image URL)</label>
+                                        <input type="url" wire:model="sectionConfig.mission_image_url" dir="ltr" placeholder="https://..." class="admin-input mt-1 block w-full text-xs font-mono">
                                     </div>
                                 </div>
-                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                    <div>
-                                        <label class="block text-xs font-bold text-brand-charcoal">القيم المؤسسية (Values AR)</label>
-                                        <textarea wire:model="sectionConfig.values_ar" rows="2" dir="rtl" class="admin-input mt-1 block w-full text-xs"></textarea>
+
+                                {{-- Values Repeater --}}
+                                <div class="p-4 rounded-xl bg-white border border-brand-sand space-y-3">
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-xs font-bold text-brand-charcoal">✨ القيم (Values)</span>
+                                        <button type="button" wire:click="addVisionValue"
+                                                class="px-2.5 py-1 rounded-lg bg-brand-copper/10 text-brand-copper hover:bg-brand-copper hover:text-white text-xs font-bold transition">
+                                            + إضافة قيمة
+                                        </button>
                                     </div>
-                                    <div>
-                                        <label class="block text-xs font-bold text-brand-charcoal">Core Values (EN)</label>
-                                        <textarea wire:model="sectionConfig.values_en" rows="2" dir="ltr" class="admin-input mt-1 block w-full text-xs"></textarea>
+                                    <div class="space-y-2.5">
+                                        @foreach($sectionConfig['values'] ?? [] as $vIdx => $val)
+                                            <div class="p-3 rounded-xl bg-brand-ivory/40 border border-brand-sand space-y-2">
+                                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                                    <div class="flex items-center gap-2">
+                                                        <input type="checkbox" wire:model="sectionConfig.values.{{ $vIdx }}.is_active" class="w-4 h-4 text-brand-copper border-brand-sand rounded" title="Active">
+                                                        <input type="number" wire:model="sectionConfig.values.{{ $vIdx }}.sort_order" min="0" class="admin-input w-16 text-center text-xs" title="Order">
+                                                        <input type="text" wire:model="sectionConfig.values.{{ $vIdx }}.icon" placeholder="✨" class="admin-input w-16 text-center text-xs">
+                                                    </div>
+                                                    <div class="flex items-center gap-1">
+                                                        <button type="button" wire:click="moveVisionValueUp({{ $vIdx }})" class="px-1.5 py-0.5 border border-brand-sand rounded text-xs hover:bg-white">&uarr;</button>
+                                                        <button type="button" wire:click="moveVisionValueDown({{ $vIdx }})" class="px-1.5 py-0.5 border border-brand-sand rounded text-xs hover:bg-white">&darr;</button>
+                                                        <button type="button" wire:click="removeVisionValue({{ $vIdx }})" class="px-2 py-0.5 text-rose-600 hover:bg-rose-50 rounded text-xs font-bold">&times;</button>
+                                                    </div>
+                                                </div>
+                                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                                    <input type="text" wire:model="sectionConfig.values.{{ $vIdx }}.title_ar" dir="rtl" placeholder="عنوان القيمة (AR)" class="admin-input text-xs">
+                                                    <input type="text" wire:model="sectionConfig.values.{{ $vIdx }}.title_en" dir="ltr" placeholder="Value Title (EN)" class="admin-input text-xs">
+                                                </div>
+                                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                                    <textarea wire:model="sectionConfig.values.{{ $vIdx }}.desc_ar" rows="2" dir="rtl" placeholder="الوصف بالعربية" class="admin-input text-xs"></textarea>
+                                                    <textarea wire:model="sectionConfig.values.{{ $vIdx }}.desc_en" rows="2" dir="ltr" placeholder="Description in English" class="admin-input text-xs"></textarea>
+                                                </div>
+                                            </div>
+                                        @endforeach
+                                    </div>
+                                </div>
+
+                                {{-- Goals Repeater --}}
+                                <div class="p-4 rounded-xl bg-white border border-brand-sand space-y-3">
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-xs font-bold text-brand-charcoal">🎯 الأهداف (Goals)</span>
+                                        <button type="button" wire:click="addVisionGoal"
+                                                class="px-2.5 py-1 rounded-lg bg-brand-copper/10 text-brand-copper hover:bg-brand-copper hover:text-white text-xs font-bold transition">
+                                            + إضافة هدف
+                                        </button>
+                                    </div>
+                                    <div class="space-y-2.5">
+                                        @foreach($sectionConfig['goals'] ?? [] as $gIdx => $goal)
+                                            <div class="p-3 rounded-xl bg-brand-ivory/40 border border-brand-sand space-y-2">
+                                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                                    <div class="flex items-center gap-2">
+                                                        <input type="checkbox" wire:model="sectionConfig.goals.{{ $gIdx }}.is_active" class="w-4 h-4 text-brand-copper border-brand-sand rounded" title="Active">
+                                                        <input type="number" wire:model="sectionConfig.goals.{{ $gIdx }}.sort_order" min="0" class="admin-input w-16 text-center text-xs" title="Order">
+                                                        <input type="text" wire:model="sectionConfig.goals.{{ $gIdx }}.icon" placeholder="🎯" class="admin-input w-16 text-center text-xs">
+                                                    </div>
+                                                    <div class="flex items-center gap-1">
+                                                        <button type="button" wire:click="moveVisionGoalUp({{ $gIdx }})" class="px-1.5 py-0.5 border border-brand-sand rounded text-xs hover:bg-white">&uarr;</button>
+                                                        <button type="button" wire:click="moveVisionGoalDown({{ $gIdx }})" class="px-1.5 py-0.5 border border-brand-sand rounded text-xs hover:bg-white">&darr;</button>
+                                                        <button type="button" wire:click="removeVisionGoal({{ $gIdx }})" class="px-2 py-0.5 text-rose-600 hover:bg-rose-50 rounded text-xs font-bold">&times;</button>
+                                                    </div>
+                                                </div>
+                                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                                    <input type="text" wire:model="sectionConfig.goals.{{ $gIdx }}.title_ar" dir="rtl" placeholder="عنوان الهدف (AR)" class="admin-input text-xs">
+                                                    <input type="text" wire:model="sectionConfig.goals.{{ $gIdx }}.title_en" dir="ltr" placeholder="Goal Title (EN)" class="admin-input text-xs">
+                                                </div>
+                                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                                    <textarea wire:model="sectionConfig.goals.{{ $gIdx }}.desc_ar" rows="2" dir="rtl" placeholder="الوصف بالعربية" class="admin-input text-xs"></textarea>
+                                                    <textarea wire:model="sectionConfig.goals.{{ $gIdx }}.desc_en" rows="2" dir="ltr" placeholder="Description in English" class="admin-input text-xs"></textarea>
+                                                </div>
+                                                <div>
+                                                    <input type="url" wire:model="sectionConfig.goals.{{ $gIdx }}.image_url" dir="ltr" placeholder="Optional Goal Image URL (https://...)" class="admin-input w-full text-xs font-mono">
+                                                </div>
+                                            </div>
+                                        @endforeach
                                     </div>
                                 </div>
                             </div>

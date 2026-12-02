@@ -148,6 +148,9 @@ class PageEdit extends Component
         $this->sectionContentAr = (string) $section->content_ar;
         $this->sectionContentEn = (string) $section->content_en;
         $this->sectionConfig = is_array($section->configuration) ? $section->configuration : $this->getDefaultConfigForType($section->type);
+        if ($section->type === PageSection::TYPE_VISION_MISSION) {
+            $this->sectionConfig = $this->normalizeVisionMissionConfig($this->sectionConfig);
+        }
         $this->sectionIsActive = (bool) $section->is_active;
         $this->sectionSortOrder = (int) $section->sort_order;
 
@@ -420,6 +423,170 @@ class PageEdit extends Component
         }
     }
 
+    public function addVisionValue(): void
+    {
+        $items = $this->sectionConfig['values'] ?? [];
+        if (! is_array($items)) {
+            $items = [];
+        }
+        $items[] = [
+            'title_ar' => '',
+            'title_en' => '',
+            'desc_ar' => '',
+            'desc_en' => '',
+            'icon' => '✨',
+            'sort_order' => count($items) + 1,
+            'is_active' => true,
+        ];
+        $this->sectionConfig['values'] = array_values($items);
+    }
+
+    public function removeVisionValue(int $index): void
+    {
+        if (isset($this->sectionConfig['values'][$index])) {
+            unset($this->sectionConfig['values'][$index]);
+            $this->sectionConfig['values'] = $this->reindexConfigList($this->sectionConfig['values']);
+        }
+    }
+
+    public function moveVisionValueUp(int $index): void
+    {
+        $this->moveConfigListItem('values', $index, -1);
+    }
+
+    public function moveVisionValueDown(int $index): void
+    {
+        $this->moveConfigListItem('values', $index, 1);
+    }
+
+    public function addVisionGoal(): void
+    {
+        $items = $this->sectionConfig['goals'] ?? [];
+        if (! is_array($items)) {
+            $items = [];
+        }
+        $items[] = [
+            'title_ar' => '',
+            'title_en' => '',
+            'desc_ar' => '',
+            'desc_en' => '',
+            'icon' => '🎯',
+            'image_url' => '',
+            'sort_order' => count($items) + 1,
+            'is_active' => true,
+        ];
+        $this->sectionConfig['goals'] = array_values($items);
+    }
+
+    public function removeVisionGoal(int $index): void
+    {
+        if (isset($this->sectionConfig['goals'][$index])) {
+            unset($this->sectionConfig['goals'][$index]);
+            $this->sectionConfig['goals'] = $this->reindexConfigList($this->sectionConfig['goals']);
+        }
+    }
+
+    public function moveVisionGoalUp(int $index): void
+    {
+        $this->moveConfigListItem('goals', $index, -1);
+    }
+
+    public function moveVisionGoalDown(int $index): void
+    {
+        $this->moveConfigListItem('goals', $index, 1);
+    }
+
+    protected function moveConfigListItem(string $key, int $index, int $direction): void
+    {
+        $items = array_values($this->sectionConfig[$key] ?? []);
+        $target = $index + $direction;
+        if (! isset($items[$index]) || ! isset($items[$target])) {
+            return;
+        }
+        $temp = $items[$index];
+        $items[$index] = $items[$target];
+        $items[$target] = $temp;
+        $this->sectionConfig[$key] = $this->reindexConfigList($items);
+    }
+
+    protected function reindexConfigList(array $items): array
+    {
+        $reindexed = [];
+        foreach (array_values($items) as $idx => $item) {
+            $item['sort_order'] = $idx + 1;
+            $reindexed[] = $item;
+        }
+        return $reindexed;
+    }
+
+    protected function normalizeVisionMissionConfig(array $config): array
+    {
+        $values = $config['values'] ?? [];
+        if (is_string($values) && trim($values) !== '') {
+            $values = [[
+                'title_ar' => 'قيمنا الجوهرية',
+                'title_en' => 'Core Values',
+                'desc_ar' => $config['values_ar'] ?? $values,
+                'desc_en' => $config['values_en'] ?? $values,
+                'icon' => '✨',
+                'sort_order' => 1,
+                'is_active' => true,
+            ]];
+        } elseif (! is_array($values)) {
+            $values = [];
+        }
+
+        $normalizedValues = [];
+        foreach (array_values($values) as $idx => $val) {
+            $normalizedValues[] = [
+                'title_ar' => $val['title_ar'] ?? '',
+                'title_en' => $val['title_en'] ?? '',
+                'desc_ar' => $val['desc_ar'] ?? '',
+                'desc_en' => $val['desc_en'] ?? '',
+                'icon' => $val['icon'] ?? '✨',
+                'sort_order' => (int) ($val['sort_order'] ?? ($idx + 1)),
+                'is_active' => array_key_exists('is_active', $val) ? (bool) $val['is_active'] : true,
+            ];
+        }
+
+        $goals = is_array($config['goals'] ?? null) ? $config['goals'] : [];
+        $normalizedGoals = [];
+        foreach (array_values($goals) as $idx => $goal) {
+            $normalizedGoals[] = [
+                'title_ar' => $goal['title_ar'] ?? '',
+                'title_en' => $goal['title_en'] ?? '',
+                'desc_ar' => $goal['desc_ar'] ?? '',
+                'desc_en' => $goal['desc_en'] ?? '',
+                'icon' => $goal['icon'] ?? '🎯',
+                'image_url' => $goal['image_url'] ?? '',
+                'sort_order' => (int) ($goal['sort_order'] ?? ($idx + 1)),
+                'is_active' => array_key_exists('is_active', $goal) ? (bool) $goal['is_active'] : true,
+            ];
+        }
+
+        return array_merge([
+            'vision_title_ar' => 'رؤيتنا',
+            'vision_title_en' => 'Our Vision',
+            'vision_ar' => '',
+            'vision_en' => '',
+            'vision_icon' => '👁️',
+            'vision_image_url' => '',
+            'vision_active' => true,
+            'mission_title_ar' => 'رسالتنا',
+            'mission_title_en' => 'Our Mission',
+            'mission_ar' => '',
+            'mission_en' => '',
+            'mission_icon' => '🏛️',
+            'mission_image_url' => '',
+            'mission_active' => true,
+        ], $config, [
+            'vision_active' => array_key_exists('vision_active', $config) ? (bool) $config['vision_active'] : true,
+            'mission_active' => array_key_exists('mission_active', $config) ? (bool) $config['mission_active'] : true,
+            'values' => $normalizedValues,
+            'goals' => $normalizedGoals,
+        ]);
+    }
+
     public function addCraftsmanshipFeature(): void
     {
         if (! isset($this->sectionConfig['features']) || ! is_array($this->sectionConfig['features'])) {
@@ -500,12 +667,22 @@ class PageEdit extends Component
                 'quote_en' => 'At Sultan Fabrics, quality is an unmistakable tactile reality.',
             ],
             PageSection::TYPE_VISION_MISSION => [
+                'vision_title_ar' => 'رؤيتنا',
+                'vision_title_en' => 'Our Vision',
                 'vision_ar' => '',
                 'vision_en' => '',
+                'vision_icon' => '👁️',
+                'vision_image_url' => '',
+                'vision_active' => true,
+                'mission_title_ar' => 'رسالتنا',
+                'mission_title_en' => 'Our Mission',
                 'mission_ar' => '',
                 'mission_en' => '',
-                'values_ar' => '',
-                'values_en' => '',
+                'mission_icon' => '🏛️',
+                'mission_image_url' => '',
+                'mission_active' => true,
+                'values' => [],
+                'goals' => [],
             ],
             PageSection::TYPE_WHY_CHOOSE_US => [
                 'pillars' => [

@@ -5,16 +5,21 @@ namespace App\Livewire\Forms;
 use App\Models\Slider;
 use App\Services\MediaService;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Livewire\Form;
 
 class SliderForm extends Form
 {
     public ?Slider $slider = null;
 
+    public string $page_key = Slider::PAGE_HOME;
+    public string $display_layout = Slider::LAYOUT_DEFAULT;
     public ?string $title_ar = '';
     public ?string $title_en = '';
     public ?string $subtitle_ar = '';
     public ?string $subtitle_en = '';
+    public ?string $description_ar = '';
+    public ?string $description_en = '';
     public ?string $button_text_ar = '';
     public ?string $button_text_en = '';
     public ?string $button_url = '';
@@ -32,10 +37,14 @@ class SliderForm extends Form
     public function setSlider(Slider $slider): void
     {
         $this->slider = $slider;
+        $this->page_key = $slider->page_key ?: Slider::PAGE_HOME;
+        $this->display_layout = $slider->display_layout ?: Slider::LAYOUT_DEFAULT;
         $this->title_ar = $slider->title_ar ?? '';
         $this->title_en = $slider->title_en ?? '';
         $this->subtitle_ar = $slider->subtitle_ar ?? '';
         $this->subtitle_en = $slider->subtitle_en ?? '';
+        $this->description_ar = $slider->description_ar ?? '';
+        $this->description_en = $slider->description_en ?? '';
         $this->button_text_ar = $slider->button_text_ar ?? '';
         $this->button_text_en = $slider->button_text_en ?? '';
         $this->button_url = $slider->button_url ?? '';
@@ -66,10 +75,14 @@ class SliderForm extends Form
     public function rules(): array
     {
         return [
+            'page_key' => ['required', 'string', 'max:100', Rule::in(Slider::allowedPageKeys())],
+            'display_layout' => ['required', 'string', Rule::in(array_keys(Slider::displayLayouts()))],
             'title_en' => ['nullable', 'string', 'max:191'],
             'title_ar' => ['nullable', 'string', 'max:191'],
             'subtitle_en' => ['nullable', 'string', 'max:191'],
             'subtitle_ar' => ['nullable', 'string', 'max:191'],
+            'description_en' => ['nullable', 'string', 'max:2000'],
+            'description_ar' => ['nullable', 'string', 'max:2000'],
             'button_text_en' => ['nullable', 'string', 'max:100'],
             'button_text_ar' => ['nullable', 'string', 'max:100'],
             'button_url' => ['nullable', 'string', 'max:500'],
@@ -84,10 +97,13 @@ class SliderForm extends Form
     public function validationAttributes(): array
     {
         return [
+            'page_key' => __('admin.target_page'),
             'title_en' => __('admin.title_en'),
             'title_ar' => __('admin.title_ar'),
             'subtitle_en' => __('admin.subtitle_en'),
             'subtitle_ar' => __('admin.subtitle_ar'),
+            'description_en' => __('admin.description_en'),
+            'description_ar' => __('admin.description_ar'),
             'button_text_en' => __('admin.button_text_en'),
             'button_text_ar' => __('admin.button_text_ar'),
             'button_url' => __('admin.button_url'),
@@ -106,10 +122,14 @@ class SliderForm extends Form
 
         return DB::transaction(function () {
             $slider = Slider::create([
+                'page_key' => $this->page_key ?: Slider::PAGE_HOME,
+                'display_layout' => $this->display_layout ?: Slider::LAYOUT_DEFAULT,
                 'title_ar' => $this->title_ar ?: null,
                 'title_en' => $this->title_en ?: null,
                 'subtitle_ar' => $this->subtitle_ar ?: null,
                 'subtitle_en' => $this->subtitle_en ?: null,
+                'description_ar' => $this->description_ar ?: null,
+                'description_en' => $this->description_en ?: null,
                 'button_text_ar' => $this->button_text_ar ?: null,
                 'button_text_en' => $this->button_text_en ?: null,
                 'button_url' => $this->button_url ?: null,
@@ -131,10 +151,14 @@ class SliderForm extends Form
 
         DB::transaction(function () {
             $this->slider->update([
+                'page_key' => $this->page_key ?: Slider::PAGE_HOME,
+                'display_layout' => $this->display_layout ?: Slider::LAYOUT_DEFAULT,
                 'title_ar' => $this->title_ar ?: null,
                 'title_en' => $this->title_en ?: null,
                 'subtitle_ar' => $this->subtitle_ar ?: null,
                 'subtitle_en' => $this->subtitle_en ?: null,
+                'description_ar' => $this->description_ar ?: null,
+                'description_en' => $this->description_en ?: null,
                 'button_text_ar' => $this->button_text_ar ?: null,
                 'button_text_en' => $this->button_text_en ?: null,
                 'button_url' => $this->button_url ?: null,

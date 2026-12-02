@@ -51,6 +51,64 @@ trait HasMedia
     }
 
     /**
+     * Check if primary media is a video.
+     */
+    public function getIsVideoAttribute(): bool
+    {
+        $primary = $this->primaryImage ?? $this->media->first();
+        return $primary?->is_video ?? false;
+    }
+
+    /**
+     * Get the video type ('direct', 'youtube', 'vimeo', or null).
+     */
+    public function getVideoTypeAttribute(): ?string
+    {
+        $primary = $this->primaryImage ?? $this->media->first();
+        return $primary?->video_type;
+    }
+
+    /**
+     * Get the video URL if this item is a video.
+     */
+    public function getVideoUrlAttribute(): ?string
+    {
+        $primary = $this->primaryImage ?? $this->media->first();
+        return $primary?->is_video ? $primary->url : null;
+    }
+
+    /**
+     * Get the video embed URL for iframes.
+     */
+    public function getVideoEmbedUrlAttribute(): ?string
+    {
+        $primary = $this->primaryImage ?? $this->media->first();
+        return $primary?->video_embed_url;
+    }
+
+    /**
+     * Get the video MIME type for HTML5 video player.
+     */
+    public function getVideoMimeTypeAttribute(): string
+    {
+        $primary = $this->primaryImage ?? $this->media->first();
+        return $primary?->video_mime_type ?? 'video/mp4';
+    }
+
+    /**
+     * Visual thumbnail URL (or null for direct videos without poster).
+     */
+    public function getThumbnailUrlAttribute(): ?string
+    {
+        $primary = $this->primaryImage ?? $this->media->first();
+        if (! $primary) {
+            return asset('images/placeholder-fabric.webp');
+        }
+
+        return $primary->thumbnail_url;
+    }
+
+    /**
      * Explicitly delete all media attached to this model.
      */
     public function clearMedia(): void

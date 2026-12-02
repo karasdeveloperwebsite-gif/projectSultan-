@@ -7,6 +7,9 @@ use App\Models\Collection as MarketingCollection;
 use App\Models\HomeSection;
 use App\Models\Slider;
 use App\Services\MediaService;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
@@ -24,6 +27,8 @@ class HomeSectionIndex extends Component
     public bool $showDeleteModal = false;
     public ?int $editingSectionId = null;
     public ?int $deletingSectionId = null;
+    public string $deletingSectionTitle = '';
+    public bool $deletingSectionProtected = false;
 
     // Form fields
     public string $section_key = '';
@@ -556,10 +561,19 @@ class HomeSectionIndex extends Component
 
     public function confirmDelete(int $id): void
     {
-        $section = HomeSection::findOrFail($id);
+        $section = HomeSection::find($id);
+
+        if (! $section) {
+            $this->cancelDelete();
+            session()->flash('error', __('admin.section_not_found'));
+            return;
+        }
+
         $this->authorize('delete', $section);
 
-        $this->deletingSectionId = $id;
+        $this->deletingSectionId = $section->id;
+        $this->deletingSectionTitle = $section->title ?: $section->section_key;
+        $this->deletingSectionProtected = ! $section->canBeDeleted();
         $this->showDeleteModal = true;
     }
 
@@ -567,21 +581,92 @@ class HomeSectionIndex extends Component
     {
         $this->showDeleteModal = false;
         $this->deletingSectionId = null;
+        $this->deletingSectionTitle = '';
+        $this->deletingSectionProtected = false;
     }
 
     public function delete(): void
     {
-        if ($this->deletingSectionId) {
-            $section = HomeSection::findOrFail($this->deletingSectionId);
-            $this->authorize('delete', $section);
-            app(MediaService::class)->deleteAllMedia($section);
-            $section->delete();
-
-            session()->flash('success', __('admin.section_deleted'));
+        if (! $this->deletingSectionId) {
+            $this->cancelDelete();
+            return;
         }
 
-        $this->showDeleteModal = false;
-        $this->deletingSectionId = null;
+        $section = HomeSection::with('media')->find($this->deletingSectionId);
+
+        if (! $section) {
+            $this->cancelDelete();
+            session()->flash('error', __('admin.section_not_found'));
+            return;
+        }
+
+        $this->authorize('delete', $section);
+
+        if (! $section->canBeDeleted()) {
+            $this->cancelDelete();
+            session()->flash('error', __('admin.system_section_cannot_be_deleted'));
+            return;
+        }
+
+        $cardImagePaths = $this->extractLocalCardPaths($section);
+
+        try {
+            DB::transaction(function () use ($section) {
+                $section->delete();
+            });
+
+            if (! empty($cardImagePaths)) {
+                DB::afterCommit(function () use ($cardImagePaths) {
+                    foreach ($cardImagePaths as $path) {
+                        if (Storage::disk('public')->exists($path)) {
+                            Storage::disk('public')->delete($path);
+                        }
+                    }
+                });
+            }
+
+            session()->flash('success', __('admin.section_deleted'));
+        } catch (\Throwable $e) {
+            Log::error('Failed to delete home section.', [
+                'section_id' => $section->id,
+                'section_key' => $section->section_key,
+                'exception' => $e,
+            ]);
+
+            session()->flash('error', __('admin.section_delete_failed'));
+        }
+
+        $this->cancelDelete();
+    }
+
+    /**
+     * Extract safe public storage paths for locally uploaded Why Us card images.
+     *
+     * @return array<int, string>
+     */
+    protected function extractLocalCardPaths(HomeSection $section): array
+    {
+        $cards = $section->configuration['cards'] ?? [];
+        if (! is_array($cards)) {
+            return [];
+        }
+
+        $paths = [];
+        foreach ($cards as $card) {
+            $url = $card['image_url'] ?? '';
+            if (empty($url) || ! is_string($url)) {
+                continue;
+            }
+
+            if (preg_match('#/storage/(sections/why_us/[a-zA-Z0-9_.-]+)$#', $url, $matches)) {
+                $relativePath = $matches[1];
+                if (! str_contains($relativePath, '..')) {
+                    $paths[] = $relativePath;
+                }
+            }
+        }
+
+        return array_values(array_unique($paths));
     }
 
     public function toggleActive(HomeSection $section): void
@@ -629,6 +714,7 @@ class HomeSectionIndex extends Component
         return view('livewire.admin.sections.home-section-index', [
             'sections' => $sections,
             'categories' => $categories,
+            'heading' => __('admin.sections'),
         ]);
     }
 }

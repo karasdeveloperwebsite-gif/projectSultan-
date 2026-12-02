@@ -27,8 +27,11 @@
         </div>
     </nav>
 
-    {{-- Hero Slider if configured --}}
-    @if($page && $page->show_slider && $page->slider && $page->slider->image_url)
+    {{-- Dynamic Page Sliders (assigned to "about") --}}
+    <livewire:frontend.dynamic-slider :page-key="\App\Models\Slider::PAGE_ABOUT" variant="page" />
+
+    {{-- Legacy Page-Linked Hero Slider if configured on a different page_key --}}
+    @if($page && $page->show_slider && $page->slider && $page->slider->image_url && $page->slider->page_key !== \App\Models\Slider::PAGE_ABOUT)
         <section class="relative bg-[#3B3029] text-white overflow-hidden py-16 sm:py-24 border-b border-[#E9DDCC]">
             <div class="absolute inset-0 z-0 opacity-40">
                 <img src="{{ $page->slider->image_url }}" alt="{{ $page->slider->title }}" class="w-full h-full object-cover">

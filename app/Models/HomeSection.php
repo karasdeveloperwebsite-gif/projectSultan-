@@ -21,6 +21,13 @@ class HomeSection extends Model
     public const TYPE_CUSTOM_CONTENT = 'custom_content';
     public const TYPE_WHY_US = 'why_us';
 
+    /**
+     * Core system section keys required by other platform modules (e.g. Sliders).
+     */
+    public const REQUIRED_SECTION_KEYS = [
+        'hero_slider',
+    ];
+
     protected $fillable = [
         'section_key',
         'title_ar',
@@ -151,6 +158,22 @@ class HomeSection extends Model
             ?? $this->media->first()?->url
             ?? $this->configuration['image_url']
             ?? null;
+    }
+
+    /**
+     * Determine whether this section is required by other system components.
+     */
+    public function isSystemRequired(): bool
+    {
+        return in_array($this->section_key, self::REQUIRED_SECTION_KEYS, true);
+    }
+
+    /**
+     * Determine whether this section can be safely deleted.
+     */
+    public function canBeDeleted(): bool
+    {
+        return ! $this->isSystemRequired();
     }
 
     /**

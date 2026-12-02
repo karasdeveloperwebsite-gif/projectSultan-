@@ -77,6 +77,61 @@ class Media extends Model
     }
 
     /**
+     * Determine if media item is a video.
+     */
+    public function getIsVideoAttribute(): bool
+    {
+        return app(\App\Services\VideoService::class)->isVideo($this->url);
+    }
+
+    /**
+     * Determine if media item is an image.
+     */
+    public function getIsImageAttribute(): bool
+    {
+        return ! $this->is_video;
+    }
+
+    /**
+     * Video type: 'direct', 'youtube', 'vimeo', or null.
+     */
+    public function getVideoTypeAttribute(): ?string
+    {
+        return app(\App\Services\VideoService::class)->detectType($this->url);
+    }
+
+    /**
+     * Video embed URL for iframes.
+     */
+    public function getVideoEmbedUrlAttribute(): ?string
+    {
+        return app(\App\Services\VideoService::class)->getEmbedUrl($this->url);
+    }
+
+    /**
+     * Video MIME type for HTML5 video player.
+     */
+    public function getVideoMimeTypeAttribute(): string
+    {
+        return app(\App\Services\VideoService::class)->getMimeType($this->url);
+    }
+
+    /**
+     * Visual thumbnail for this media item.
+     * For images, returns the image URL.
+     * For YouTube/Vimeo, returns the platform's thumbnail URL.
+     * For direct videos without poster, returns null.
+     */
+    public function getThumbnailUrlAttribute(): ?string
+    {
+        if (! $this->is_video) {
+            return $this->url;
+        }
+
+        return app(\App\Services\VideoService::class)->getThumbnailUrl($this->url);
+    }
+
+    /**
      * Localized alternative text helper.
      */
     public function getAltTextAttribute(): ?string

@@ -12,10 +12,13 @@ class SliderFactory extends Factory
     public function definition(): array
     {
         return [
+            'page_key' => Slider::PAGE_HOME,
             'title_ar' => 'عنوان الشريحة ' . fake()->word(),
             'title_en' => fake()->sentence(3),
             'subtitle_ar' => 'عنوان فرعي ' . fake()->word(),
             'subtitle_en' => fake()->sentence(5),
+            'description_ar' => 'وصف الشريحة ' . fake()->sentence(4),
+            'description_en' => fake()->sentence(8),
             'button_text_ar' => 'تسوق الآن',
             'button_text_en' => 'Shop Now',
             'button_url' => '/collections',
