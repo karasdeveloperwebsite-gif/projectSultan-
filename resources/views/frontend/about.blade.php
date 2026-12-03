@@ -7,6 +7,9 @@
         $locale = app()->getLocale();
     @endphp
 
+    {{-- Dynamic Page Sliders (assigned to "about") - Starts immediately below navigation --}}
+    <livewire:frontend.dynamic-slider :page-key="\App\Models\Slider::PAGE_ABOUT" variant="page" />
+
     {{-- Breadcrumb Ribbon --}}
     <nav class="bg-[#FAF7F1] border-b border-[#E9DDCC]/60 py-3.5" aria-label="Breadcrumb">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between text-xs">
@@ -26,9 +29,6 @@
             </span>
         </div>
     </nav>
-
-    {{-- Dynamic Page Sliders (assigned to "about") --}}
-    <livewire:frontend.dynamic-slider :page-key="\App\Models\Slider::PAGE_ABOUT" variant="page" />
 
     {{-- Legacy Page-Linked Hero Slider if configured on a different page_key --}}
     @if($page && $page->show_slider && $page->slider && $page->slider->image_url && $page->slider->page_key !== \App\Models\Slider::PAGE_ABOUT)

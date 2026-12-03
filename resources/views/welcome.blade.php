@@ -328,12 +328,16 @@
                             </div>
 
                             <div class="pt-2 border-t border-brand-sand/50 flex items-center justify-between">
-                                <div>
-                                    <span class="text-[10px] uppercase tracking-wider text-brand-charcoal/60 block">{{ __('frontend.price') }}</span>
-                                    <span class="text-sm font-extrabold text-brand-copper">
-                                        {{ number_format($product->price, 2) }} {{ \App\Models\Setting::get('currency_code', 'EGP') }}
-                                    </span>
-                                </div>
+                                @if($product->hasValidPrice())
+                                    <div>
+                                        <span class="text-[10px] uppercase tracking-wider text-brand-charcoal/60 block">{{ __('frontend.price') }}</span>
+                                        <span class="text-sm font-extrabold text-brand-copper">
+                                            {{ number_format($product->price, 2) }} {{ \App\Models\Setting::get('currency_code', 'EGP') }}
+                                        </span>
+                                    </div>
+                                @else
+                                    <span></span>
+                                @endif
 
                                 @php
                                     $waInquiryUrl = $product->whatsapp_url ?? $waService->productInquiryUrl($product);

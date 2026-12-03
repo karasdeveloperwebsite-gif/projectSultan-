@@ -342,6 +342,19 @@
                                         @endif
                                     </div>
                                 </div>
+
+                                @if(($media['source'] ?? '') === 'external')
+                                    <div class="mt-2 pt-2 border-t border-brand-sand/50">
+                                        <input type="url"
+                                               wire:model.blur="form.existing_media.{{ $index }}.external_url"
+                                               dir="ltr"
+                                               placeholder="https://..."
+                                               class="admin-input w-full text-[11px] font-mono py-1 px-2">
+                                        @error("form.existing_media.{$index}.external_url")
+                                            <span class="text-[10px] text-rose-600 block mt-0.5">{{ $message }}</span>
+                                        @enderror
+                                    </div>
+                                @endif
                             </div>
                         @endforeach
                     </div>
@@ -416,21 +429,49 @@
                 </div>
             @endif
 
-            <!-- External CDN / URL Option -->
-            <div class="border-t border-brand-sand/50 pt-4">
-                <label class="block text-xs font-bold text-brand-charcoal mb-1">
-                    إضافة صورة عبر رابط خارجي مباشر (اختياري)
-                </label>
-                <div class="flex gap-2">
-                    <input type="url"
-                           wire:model="form.new_external_url"
-                           placeholder="https://images.unsplash.com/photo-..."
-                           class="admin-input text-xs flex-1">
+            <!-- Multiple External CDN / URLs Option -->
+            <div class="border-t border-brand-sand/50 pt-4 space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                    <label class="block text-xs font-bold text-brand-charcoal">
+                        {{ current_locale() === 'ar' ? 'روابط الصور الخارجية (اختياري)' : 'External Image URLs (Optional)' }}
+                    </label>
+                    <button type="button"
+                            wire:click="addExternalUrl"
+                            class="px-3 py-1.5 rounded-lg bg-brand-copper/10 text-brand-copper hover:bg-brand-copper hover:text-white text-xs font-bold transition inline-flex items-center gap-1">
+                        <span>+</span>
+                        <span>{{ current_locale() === 'ar' ? 'إضافة رابط آخر' : 'Add Another URL' }}</span>
+                    </button>
                 </div>
-                <p class="text-[11px] text-brand-charcoal/60 mt-1">
-                    سيتم حفظ الرابط الخارجي وإدراجه كصورة إضافية للمنتج عند النقر على حفظ.
+
+                <div class="space-y-2.5">
+                    @foreach($form->new_external_urls as $urlIdx => $extUrl)
+                        <div class="space-y-1.5" wire:key="external-url-row-{{ $urlIdx }}">
+                            <div class="flex items-center gap-2">
+                                @if(!empty($extUrl) && filter_var(trim($extUrl), FILTER_VALIDATE_URL))
+                                    <img src="{{ trim($extUrl) }}" alt="Preview" class="w-9 h-9 rounded-lg object-cover border border-brand-sand shrink-0 bg-brand-ivory">
+                                @endif
+                                <input type="url"
+                                       wire:model.live.debounce.400ms="form.new_external_urls.{{ $urlIdx }}"
+                                       dir="ltr"
+                                       placeholder="https://images.unsplash.com/photo-..."
+                                       class="admin-input text-xs font-mono flex-1">
+                                <button type="button"
+                                        wire:click="removeExternalUrl({{ $urlIdx }})"
+                                        title="{{ __('admin.remove') }}"
+                                        class="px-2.5 py-2 rounded-lg border border-brand-sand text-rose-600 hover:bg-rose-50 hover:border-rose-300 text-xs font-bold transition shrink-0">
+                                    {{ __('admin.remove') }}
+                                </button>
+                            </div>
+                            @error("form.new_external_urls.{$urlIdx}")
+                                <span class="text-xs text-rose-600 block">{{ $message }}</span>
+                            @enderror
+                        </div>
+                    @endforeach
+                </div>
+
+                <p class="text-[11px] text-brand-charcoal/60">
+                    {{ current_locale() === 'ar' ? 'سيتم حفظ جميع الروابط الخارجية الصالحة وإدراجها في معرض صور المنتج عند النقر على حفظ.' : 'All valid external URLs will be saved and added to the product gallery on save.' }}
                 </p>
-                @error('form.new_external_url') <span class="text-xs text-rose-600 block mt-1">{{ $message }}</span> @enderror
             </div>
         </div>
 

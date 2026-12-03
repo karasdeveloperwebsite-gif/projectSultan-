@@ -106,6 +106,14 @@ class Product extends Model
     }
 
     /**
+     * Determine whether the product has a valid positive price.
+     */
+    public function hasValidPrice(): bool
+    {
+        return $this->price !== null && (float) $this->price > 0;
+    }
+
+    /**
      * Scope for published products.
      */
     public function scopePublished(Builder $query): Builder

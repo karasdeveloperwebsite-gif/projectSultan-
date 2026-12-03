@@ -45,6 +45,7 @@ class ProductInputForm extends Form
     public array $new_images = [];
     public array $deleted_media_ids = [];
     public string $new_external_url = '';
+    public array $new_external_urls = [''];
 
     public function setProduct(Product $product): void
     {
@@ -82,6 +83,7 @@ class ProductInputForm extends Form
             return [
                 'id' => $m->id,
                 'url' => $m->url,
+                'external_url' => $m->external_url ?? '',
                 'source' => $m->source,
                 'is_primary' => (bool) $m->is_primary,
                 'sort_order' => (int) $m->sort_order,
@@ -92,6 +94,7 @@ class ProductInputForm extends Form
         $this->new_images = [];
         $this->deleted_media_ids = [];
         $this->new_external_url = '';
+        $this->new_external_urls = [''];
 
         $primary = $product->primaryImage;
         if ($primary) {
@@ -134,6 +137,23 @@ class ProductInputForm extends Form
         if (isset($this->new_images[$index])) {
             unset($this->new_images[$index]);
             $this->new_images = array_values($this->new_images);
+        }
+    }
+
+    public function addExternalUrl(): void
+    {
+        $this->new_external_urls[] = '';
+    }
+
+    public function removeExternalUrl(int $index): void
+    {
+        if (isset($this->new_external_urls[$index])) {
+            unset($this->new_external_urls[$index]);
+            $this->new_external_urls = array_values($this->new_external_urls);
+        }
+
+        if (empty($this->new_external_urls)) {
+            $this->new_external_urls = [''];
         }
     }
 
@@ -215,6 +235,9 @@ class ProductInputForm extends Form
             'new_images' => ['nullable', 'array'],
             'new_images.*' => ['nullable', 'image', 'max:8192'],
             'new_external_url' => ['nullable', 'url', 'max:500'],
+            'new_external_urls' => ['nullable', 'array'],
+            'new_external_urls.*' => ['nullable', 'url', 'max:500'],
+            'existing_media.*.external_url' => ['nullable', 'url', 'max:500'],
             'features' => ['array'],
             'features.*.key_ar' => ['nullable', 'string', 'max:191'],
             'features.*.key_en' => ['nullable', 'string', 'max:191'],
@@ -245,6 +268,8 @@ class ProductInputForm extends Form
             'image_source' => 'image source',
             'image_file' => 'uploaded image file',
             'image_url' => 'external image URL',
+            'new_external_urls.*' => 'external image URL',
+            'existing_media.*.external_url' => 'external image URL',
             'features.*.key_ar' => __('admin.feature_key_ar'),
             'features.*.key_en' => __('admin.feature_key_en'),
             'features.*.value_ar' => __('admin.feature_value_ar'),
@@ -361,6 +386,15 @@ class ProductInputForm extends Form
         if ($this->sort_order === '' || $this->sort_order === null) {
             $this->sort_order = 0;
         }
+        $this->new_external_urls = array_map(
+            fn ($url) => is_string($url) ? trim($url) : '',
+            $this->new_external_urls
+        );
+        foreach ($this->existing_media as $idx => $m) {
+            if (($m['source'] ?? '') === 'external' && isset($m['external_url'])) {
+                $this->existing_media[$idx]['external_url'] = trim((string) $m['external_url']);
+            }
+        }
     }
 
     protected function handleMedia(Product $product): void
@@ -383,13 +417,17 @@ class ProductInputForm extends Form
             $this->remove_image = false;
         }
 
-        // 3. Update existing media sort order and primary status
+        // 3. Update existing media sort order, primary status, and editable external URLs
         foreach ($this->existing_media as $idx => $m) {
             if (!empty($m['id'])) {
-                $product->media()->where('id', $m['id'])->update([
+                $updateData = [
                     'is_primary' => (bool) ($m['is_primary'] ?? false),
                     'sort_order' => (int) ($m['sort_order'] ?? ($idx + 1)),
-                ]);
+                ];
+                if (($m['source'] ?? '') === 'external' && !empty(trim((string) ($m['external_url'] ?? '')))) {
+                    $updateData['external_url'] = trim((string) $m['external_url']);
+                }
+                $product->media()->where('id', $m['id'])->update($updateData);
             }
         }
 
@@ -428,23 +466,49 @@ class ProductInputForm extends Form
             $this->image_file = null;
         }
 
-        // 6. New external image URL
+        // 6. Multiple external image URLs (with duplicate prevention)
+        $candidateUrls = $this->new_external_urls;
         if (!empty(trim($this->new_external_url))) {
-            $hasPrimary = $product->media()->where('is_primary', true)->exists();
+            $candidateUrls[] = trim($this->new_external_url);
+        }
+
+        $existingExternalUrls = $product->media()
+            ->where('source', 'external')
+            ->pluck('external_url')
+            ->filter()
+            ->map(fn ($u) => trim((string) $u))
+            ->all();
+
+        $seenUrls = array_flip($existingExternalUrls);
+        $hasPrimary = $product->media()->where('is_primary', true)->exists();
+
+        foreach ($candidateUrls as $rawUrl) {
+            $trimmedUrl = trim((string) $rawUrl);
+            if ($trimmedUrl === '' || isset($seenUrls[$trimmedUrl])) {
+                continue;
+            }
+
+            $seenUrls[$trimmedUrl] = true;
+            $isPrimary = !$hasPrimary;
             $mediaService->attachExternal(
                 $product,
-                trim($this->new_external_url),
-                !$hasPrimary,
+                $trimmedUrl,
+                $isPrimary,
                 altAr: $product->name_ar,
                 altEn: $product->name_en
             );
-            $this->new_external_url = '';
+            if ($isPrimary) {
+                $hasPrimary = true;
+            }
         }
 
-        // 7. Legacy single external URL
+        $this->new_external_url = '';
+        $this->new_external_urls = [''];
+
+        // 7. Legacy single external URL (only when explicitly changed from initial value)
         if ($this->image_source === 'external' && !empty(trim($this->image_url))) {
             $trimmedUrl = trim($this->image_url);
-            if ($trimmedUrl !== ($product->primaryImage?->external_url ?? '')) {
+            if ($trimmedUrl !== ($this->existing_image_url ?? '') && $trimmedUrl !== ($product->primaryImage?->external_url ?? '')) {
                 $mediaService->replacePrimaryExternal(
                     $product,
                     $trimmedUrl,

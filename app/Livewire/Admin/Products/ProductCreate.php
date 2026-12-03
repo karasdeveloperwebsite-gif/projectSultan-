@@ -49,6 +49,16 @@ class ProductCreate extends Component
         $this->form->removeNewImage($index);
     }
 
+    public function addExternalUrl(): void
+    {
+        $this->form->addExternalUrl();
+    }
+
+    public function removeExternalUrl(int $index): void
+    {
+        $this->form->removeExternalUrl($index);
+    }
+
     public function moveMediaUp(int $index): void
     {
         $this->form->moveMediaUp($index);

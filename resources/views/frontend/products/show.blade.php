@@ -139,12 +139,14 @@
                         </h1>
 
                         {{-- Price Block --}}
-                        <div class="pt-2 flex items-baseline gap-2">
-                            <div class="text-3xl sm:text-4xl font-black text-[#A85F3D]">
-                                {{ number_format($product->price, 2) }}
+                        @if($product->hasValidPrice())
+                            <div class="pt-2 flex items-baseline gap-2">
+                                <div class="text-3xl sm:text-4xl font-black text-[#A85F3D]">
+                                    {{ number_format($product->price, 2) }}
+                                </div>
+                                <span class="text-base font-bold text-[#3B3029]/75">{{ $currency }}</span>
                             </div>
-                            <span class="text-base font-bold text-[#3B3029]/75">{{ $currency }}</span>
-                        </div>
+                        @endif
                     </div>
 
                     {{-- Short Description --}}

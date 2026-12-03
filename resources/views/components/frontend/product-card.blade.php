@@ -165,15 +165,17 @@
 
         {{-- Price & Direct Inquire Action --}}
         <div class="pt-3 border-t border-[#E9DDCC]/80 space-y-3">
-            <div class="flex items-baseline justify-between">
-                <span class="text-[11px] text-[#3B3029]/60 font-medium">
-                    {{ __('frontend.price') }}
-                </span>
-                <div class="text-base sm:text-lg font-black text-[#A85F3D] leading-none">
-                    {{ number_format($product->price, 2) }}
-                    <span class="text-xs font-bold text-[#3B3029]/75">{{ $currency }}</span>
+            @if($product->hasValidPrice())
+                <div class="flex items-baseline justify-between">
+                    <span class="text-[11px] text-[#3B3029]/60 font-medium">
+                        {{ __('frontend.price') }}
+                    </span>
+                    <div class="text-base sm:text-lg font-black text-[#A85F3D] leading-none">
+                        {{ number_format($product->price, 2) }}
+                        <span class="text-xs font-bold text-[#3B3029]/75">{{ $currency }}</span>
+                    </div>
                 </div>
-            </div>
+            @endif
 
             <div class="grid grid-cols-2 gap-2">
                 <a href="{{ $detailUrl }}"
