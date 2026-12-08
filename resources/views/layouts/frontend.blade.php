@@ -36,29 +36,11 @@
         <link rel="icon" type="image/png" href="{{ $logoUrl }}">
     @endif
 
-    {{-- Google Fonts: Tajawal (Arabic) & Plus Jakarta Sans (English) --}}
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
-
-    <style>
-        :root {
-            --font-ar: 'Tajawal', sans-serif;
-            --font-en: 'Plus Jakarta Sans', sans-serif;
-        }
-        html[dir="rtl"] body {
-            font-family: 'Tajawal', system-ui, -apple-system, sans-serif;
-        }
-        html[dir="ltr"] body {
-            font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-        }
-    </style>
-
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
     @stack('styles')
 </head>
-<body class="bg-[#FAF7F1] text-[#3B3029] antialiased min-h-screen flex flex-col selection:bg-[#A85F3D] selection:text-white">
+<body class="bg-brand-ivory text-brand-charcoal font-sans antialiased min-h-screen flex flex-col selection:bg-brand-copper selection:text-white">
     {{-- Global Site Header --}}
     <x-frontend.header />
 

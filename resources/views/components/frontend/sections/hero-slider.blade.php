@@ -14,9 +14,9 @@
         : ($isPageVariant ? \App\Models\Slider::LAYOUT_BANNER_1440_490 : \App\Models\Slider::LAYOUT_HERO_FULLSCREEN);
 
     $containerClasses = match ($effectiveLayout) {
-        \App\Models\Slider::LAYOUT_BANNER_1440_490 => 'relative w-full aspect-[16/9] sm:aspect-[21/9] lg:aspect-[1440/490] min-h-[240px] sm:min-h-[320px] max-h-[540px]',
+        \App\Models\Slider::LAYOUT_BANNER_1440_490 => 'relative w-full aspect-[16/9] sm:aspect-[21/9] lg:aspect-[1440/490] min-h-[240px] sm:min-h-[320px] max-h-[520px]',
         \App\Models\Slider::LAYOUT_COMPACT => 'relative w-full h-[240px] sm:h-[300px] lg:h-[340px]',
-        default => 'sultan-hero-container relative w-full h-[calc(100vh-5rem)] sm:h-[calc(100vh-5.5rem)] h-[calc(100dvh-5rem)] sm:h-[calc(100dvh-5.5rem)] min-h-[520px] sm:min-h-[600px] lg:min-h-[680px]',
+        default => 'sultan-hero-container relative w-full h-[380px] sm:h-[460px] lg:h-[540px] xl:h-[580px]',
     };
 
     $siteName = \App\Models\Setting::get('site_name', current_locale() === 'ar' ? 'سلطان الأقمشة' : 'Sultan Fabrics');
@@ -132,20 +132,21 @@
                 100% { transform: scale(1.08); }
             }
             .sultan-hero-container {
-                height: calc(100vh - 5rem);
-                height: calc(100dvh - 5rem);
-                min-height: 520px;
+                height: 380px;
             }
             @media (min-width: 640px) {
                 .sultan-hero-container {
-                    height: calc(100vh - 5.5rem);
-                    height: calc(100dvh - 5.5rem);
-                    min-height: 600px;
+                    height: 460px;
                 }
             }
             @media (min-width: 1024px) {
                 .sultan-hero-container {
-                    min-height: 680px;
+                    height: 540px;
+                }
+            }
+            @media (min-width: 1280px) {
+                .sultan-hero-container {
+                    height: 580px;
                 }
             }
             .sultan-hero-img {
@@ -196,11 +197,16 @@
                      style="{{ $index === 0 ? '' : 'display: none;' }}">
 
                     {{-- 1. Image Background Layer with Ken Burns Zoom In Animation --}}
-                    <div class="absolute inset-0 w-full h-full overflow-hidden pointer-events-none select-none">
+                    @php
+                        $objectPos = $slider->object_position ?? 'center center';
+                    @endphp
+                    <div class="absolute inset-0 w-full h-full overflow-hidden pointer-events-none select-none"
+                         @if($index === 0) data-motion="hero-image" @endif>
                         @if($slider->image_url)
                             <img src="{{ $slider->image_url }}"
                                  alt="{{ $slider->title ?? $siteName }}"
-                                 class="sultan-hero-img w-full h-full object-cover object-center select-none"
+                                 style="object-position: {{ $objectPos }};"
+                                 class="sultan-hero-img w-full h-full object-cover select-none"
                                  loading="{{ $index === 0 ? 'eager' : 'lazy' }}">
                         @else
                             {{-- Luxury Fabric Texture Fallback --}}
@@ -222,8 +228,9 @@
                     {{-- 3. Slide Content Layer (Stable, Never Scales or Jitters) --}}
                     @if($hasContent)
                         <div class="relative z-10 w-full h-full flex items-center pointer-events-none">
-                            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full py-8 sm:py-12">
-                                <div class="max-w-2xl space-y-4 sm:space-y-5 text-start pointer-events-auto">
+                            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full py-6 sm:py-10">
+                                <div @if($index === 0) data-motion="hero-content" @endif
+                                     class="max-w-2xl space-y-3.5 sm:space-y-4 text-start pointer-events-auto">
 
                                     {{-- Brand Identity Tag --}}
                                     <div class="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-black/30 backdrop-blur-md border border-white/20 text-[#E9DDCC] text-xs font-bold tracking-wider shadow-sm">
@@ -336,20 +343,21 @@
                 100% { transform: scale(1.10); }
             }
             .sultan-fallback-container {
-                height: calc(100vh - 5rem);
-                height: calc(100dvh - 5rem);
-                min-height: 520px;
+                height: 380px;
             }
             @media (min-width: 640px) {
                 .sultan-fallback-container {
-                    height: calc(100vh - 5.5rem);
-                    height: calc(100dvh - 5.5rem);
-                    min-height: 600px;
+                    height: 460px;
                 }
             }
             @media (min-width: 1024px) {
                 .sultan-fallback-container {
-                    min-height: 680px;
+                    height: 540px;
+                }
+            }
+            @media (min-width: 1280px) {
+                .sultan-fallback-container {
+                    height: 580px;
                 }
             }
             .sultan-fallback-img {
@@ -365,9 +373,9 @@
             }
         </style>
 
-        <div class="sultan-fallback-container relative w-full h-[calc(100vh-5rem)] sm:h-[calc(100vh-5.5rem)] h-[calc(100dvh-5rem)] sm:h-[calc(100dvh-5.5rem)] min-h-[520px] sm:min-h-[600px] lg:min-h-[680px] overflow-hidden flex items-center">
+        <div class="sultan-fallback-container relative w-full h-[380px] sm:h-[460px] lg:h-[540px] xl:h-[580px] overflow-hidden flex items-center">
             {{-- Image Layer with Slow Ken Burns Animation --}}
-            <div class="absolute inset-0 w-full h-full overflow-hidden pointer-events-none select-none">
+            <div class="absolute inset-0 w-full h-full overflow-hidden pointer-events-none select-none" data-motion="hero-image">
                 <img src="https://images.unsplash.com/photo-1594938298603-c8148c4dae35?w=1600&auto=format&fit=crop&q=85"
                      alt="{{ $siteName }}"
                      class="sultan-fallback-img w-full h-full object-cover object-center select-none"

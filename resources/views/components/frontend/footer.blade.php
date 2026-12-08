@@ -23,10 +23,10 @@
 {{-- Exact Background: #242820 (Dark Olive Charcoal)                           --}}
 {{-- Clean 3-Column Layout | Only Real Pages | Prominent Visible Logo          --}}
 {{-- ========================================================================= --}}
-<footer class="bg-[#242820] text-[#FAF7F1] mt-auto border-t border-[#FAF7F1]/10 selection:bg-[#A85F3D] selection:text-white" dir="rtl">
+<footer class="bg-[#242820] text-[#FAF7F1] mt-auto border-t border-[#FAF7F1]/10 selection:bg-[#A85F3D] selection:text-white" dir="{{ current_direction() }}">
     
     {{-- Main Compact Content Container --}}
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-10 pt-24 sm:py-12">
         <div class="grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-12 items-start">
             
             {{-- ============================================================= --}}
@@ -35,13 +35,13 @@
             <div class="md:col-span-5 space-y-4">
                 {{-- Prominent Logo Presentation with High Contrast & Crisp Visibility --}}
                 <a href="{{ route('frontend.home', ['locale' => current_locale()]) }}" 
-                   class="inline-block p-3 rounded-2xl bg-[#FAF7F1] hover:bg-white shadow-md border border-[#FAF7F1]/20 transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-[#A85F3D]"
+                   class="inline-flex max-w-full items-center justify-center p-3 rounded-2xl bg-[#FAF7F1] hover:bg-white shadow-md border border-[#FAF7F1]/20 transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-[#A85F3D]"
                    title="{{ $siteName }}">
                     @if(!empty($logoUrl))
                         <img src="{{ $logoUrl }}"
                              alt="{{ $siteName }}"
                              loading="eager"
-                             class="h-14 sm:h-16 w-auto max-w-[220px] sm:max-w-[260px] object-contain block"
+                             class="block h-12 w-auto max-w-full object-contain sm:h-16 sm:max-w-[260px]"
                              onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');">
                         <div class="hidden flex-col items-center justify-center">
                             <span class="text-lg font-bold text-[#3B3029]">{{ $siteName }}</span>

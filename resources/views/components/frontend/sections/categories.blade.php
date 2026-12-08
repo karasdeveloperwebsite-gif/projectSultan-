@@ -5,21 +5,6 @@
     $title = $section?->title ?: (current_locale() === 'ar' ? 'اكتشف عالم الجلاليب' : 'Discover the Galabiya Collection');
     $subtitle = $section?->subtitle ?: (current_locale() === 'ar' ? 'تشكيلات متنوعة تجمع بين أصالة التراث وأناقة التفاصيل.' : 'Curated varieties marrying heritage authenticity with contemporary elegance.');
     
-    // Curated Editorial Badges for categories
-    $editorialTags = [
-        0 => current_locale() === 'ar' ? 'الإصدار المميز • SIGNATURE' : 'THE SIGNATURE',
-        1 => current_locale() === 'ar' ? 'لون الموسم • NEW COLOUR' : 'NEW COLOUR',
-        2 => current_locale() === 'ar' ? 'سهرات ومناسبات • EVENING EDIT' : 'THE EVENING EDIT',
-        3 => current_locale() === 'ar' ? 'الخيار اليومي • EVERYDAY' : 'EVERYDAY ESSENTIAL',
-    ];
-
-    $paletteDots = [
-        0 => ['#1E293B', '#C5A46D', '#E9DDCC'],
-        1 => ['#3F4F3D', '#C5A46D', '#2B231D'],
-        2 => ['#1E2A3A', '#3B3029', '#C5A46D'],
-        3 => ['#FAF7F1', '#E9DDCC', '#C5A46D'],
-    ];
-
     $firstCategory = $categories->first();
     $otherCategories = $categories->slice(1);
 @endphp
@@ -38,7 +23,7 @@
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
             
             {{-- Section Header --}}
-            <div class="flex flex-col md:flex-row items-start md:items-end justify-between mb-12 sm:mb-16 gap-6 border-b border-[#E9DDCC]/60 pb-8">
+            <div data-motion="reveal" class="flex flex-col md:flex-row items-start md:items-end justify-between mb-10 sm:mb-14 gap-6 border-b border-[#E9DDCC]/60 pb-6">
                 <div class="max-w-2xl text-start space-y-2">
                     {{-- Eyebrow with Champagne Gold Accent Line --}}
                     <div class="inline-flex items-center gap-2.5">
@@ -74,7 +59,7 @@
             {{-- Dominant Feature Card + Balanced Complementary Gallery Cards      --}}
             {{-- ================================================================= --}}
             @if($categories->count() >= 4 && $firstCategory)
-                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-stretch">
+                <div data-motion="stagger-group" class="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-stretch">
                     
                     {{-- ========================================================= --}}
                     {{-- DOMINANT HERO CATEGORY CARD (Col Span 5)                  --}}
@@ -85,16 +70,21 @@
                         $heroImage = $firstCategory->image_url;
                     @endphp
 
-                    <div class="lg:col-span-5 flex flex-col">
+                    <div data-motion="stagger-item" class="lg:col-span-5 flex flex-col">
                         <a href="{{ $heroUrl }}"
-                           class="group relative h-full min-h-[500px] sm:min-h-[580px] rounded-3xl overflow-hidden bg-[#242820] border border-[#C5A46D]/30 hover:border-[#C5A46D] shadow-lg hover:shadow-2xl transition-all duration-500 flex flex-col justify-between p-6 sm:p-8">
+                           class="group relative h-full min-h-[460px] sm:min-h-[540px] rounded-3xl overflow-hidden bg-[#242820] border border-[#C5A46D]/30 hover:border-[#C5A46D] shadow-md hover:shadow-xl transition-all duration-500 flex flex-col justify-between p-6 sm:p-8">
                             
                             {{-- Background Garment Photography --}}
                             <div class="absolute inset-0 overflow-hidden">
-                                <img src="{{ $heroImage }}"
-                                     alt="{{ $firstCategory->name }}"
-                                     loading="lazy"
-                                     class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-1000 ease-out select-none">
+                                @if(!empty($heroImage))
+                                    <img src="{{ $heroImage }}"
+                                         alt="{{ $firstCategory->name }}"
+                                         loading="lazy"
+                                         onerror="this.onerror=null; this.src='{{ asset('images/placeholder-fabric.webp') }}';"
+                                         class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700 ease-out select-none">
+                                @else
+                                    <div class="w-full h-full bg-gradient-to-br from-[#3B3029] via-[#2B231D] to-[#242820]"></div>
+                                @endif
                                 
                                 {{-- Layered Gradients for High Readability --}}
                                 <div class="absolute inset-0 bg-gradient-to-t from-[#1A1410] via-[#1A1410]/40 to-black/20 group-hover:via-[#1A1410]/30 transition-all duration-500"></div>
@@ -103,7 +93,7 @@
                             {{-- Top Header Badges --}}
                             <div class="relative z-10 flex items-center justify-between gap-2">
                                 <span class="px-3 py-1 rounded-full text-[10px] sm:text-[11px] font-bold tracking-wider uppercase bg-[#C5A46D]/20 text-[#FAF7F1] border border-[#C5A46D]/40 backdrop-blur-md shadow-xs">
-                                    {{ $editorialTags[0] }}
+                                    {{ $firstCategory->name }}
                                 </span>
 
                                 <span class="px-2.5 py-1 rounded-full text-[10px] font-semibold text-[#FAF7F1]/80 bg-black/40 backdrop-blur-md">
@@ -114,15 +104,6 @@
                             {{-- Bottom Content Card --}}
                             <div class="relative z-10 space-y-4 pt-20">
                                 {{-- Palette Swatches --}}
-                                <div class="flex items-center gap-1.5">
-                                    @foreach($paletteDots[0] as $colorHex)
-                                        <span class="w-3 h-3 rounded-full border border-white/40 shadow-xs" style="background-color: {{ $colorHex }};"></span>
-                                    @endforeach
-                                    <span class="text-[10px] text-[#E9DDCC]/70 ms-1 uppercase tracking-wider">
-                                        {{ current_locale() === 'ar' ? 'خامات منتقاة' : 'Curated Weaves' }}
-                                    </span>
-                                </div>
-
                                 <div>
                                     <h3 class="text-2xl sm:text-3xl font-black text-[#FAF7F1] group-hover:text-[#C5A46D] transition duration-300">
                                         {{ $firstCategory->name }}
@@ -155,27 +136,33 @@
                                 $cardSlug = localized_slug($category);
                                 $cardUrl = route('frontend.categories.show', ['locale' => current_locale(), 'slug' => $cardSlug]);
                                 $cardImage = $category->image_url;
-                                $tagIndex = ($index + 1) % 4;
                                 $isFullWidth = ($index === 0 && $otherCategories->count() % 2 === 1);
                             @endphp
 
-                            <div class="{{ $isFullWidth ? 'sm:col-span-2' : 'sm:col-span-1' }}">
+                            <div data-motion="stagger-item" class="{{ $isFullWidth ? 'sm:col-span-2' : 'sm:col-span-1' }}">
                                 <a href="{{ $cardUrl }}"
                                    class="group h-full bg-white rounded-3xl border border-[#E9DDCC] hover:border-[#C5A46D] shadow-2xs hover:shadow-xl transition-all duration-500 overflow-hidden flex flex-col justify-between">
                                     
                                     {{-- Image Showcase Container --}}
                                     <div class="relative {{ $isFullWidth ? 'aspect-[16/9] sm:aspect-[21/9]' : 'aspect-[4/3] sm:aspect-[1/1]' }} bg-[#E9DDCC]/30 overflow-hidden">
-                                        <img src="{{ $cardImage }}"
-                                             alt="{{ $category->name }}"
-                                             loading="lazy"
-                                             class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700 ease-out select-none">
+                                        @if(!empty($cardImage))
+                                            <img src="{{ $cardImage }}"
+                                                 alt="{{ $category->name }}"
+                                                 loading="lazy"
+                                                 onerror="this.onerror=null; this.src='{{ asset('images/placeholder-fabric.webp') }}';"
+                                                 class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700 ease-out select-none">
+                                        @else
+                                            <div class="w-full h-full bg-gradient-to-br from-[#F5EEE4] to-[#E9DDCC] flex items-center justify-center">
+                                                <span class="text-2xl font-bold text-[#A85F3D]/50">س</span>
+                                            </div>
+                                        @endif
                                         
                                         {{-- Subtle vignette & top badge --}}
                                         <div class="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-60 group-hover:opacity-80 transition-opacity"></div>
                                         
                                         <div class="absolute top-4 start-4">
                                             <span class="px-2.5 py-1 rounded-full text-[10px] font-bold tracking-wider uppercase bg-[#FAF7F1]/90 text-[#3B3029] border border-[#C5A46D]/30 backdrop-blur-xs shadow-xs">
-                                                {{ $editorialTags[$tagIndex] ?? $category->name }}
+                                                {{ $category->name }}
                                             </span>
                                         </div>
 
@@ -189,13 +176,6 @@
                                     {{-- Card Meta & Call to Action --}}
                                     <div class="p-5 sm:p-6 flex items-center justify-between gap-3 bg-white border-t border-[#E9DDCC]/50">
                                         <div class="space-y-1">
-                                            {{-- Swatch dots --}}
-                                            <div class="flex items-center gap-1 mb-1">
-                                                @foreach(($paletteDots[$tagIndex] ?? ['#C5A46D', '#3B3029']) as $color)
-                                                    <span class="w-2.5 h-2.5 rounded-full border border-black/10" style="background-color: {{ $color }};"></span>
-                                                @endforeach
-                                            </div>
-
                                             <h3 class="text-base sm:text-lg font-bold text-[#3B3029] group-hover:text-[#A85F3D] transition duration-200">
                                                 {{ $category->name }}
                                             </h3>
@@ -239,7 +219,7 @@
                                 
                                 <div class="absolute top-4 start-4">
                                     <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-[#FAF7F1]/90 text-[#3B3029] border border-[#C5A46D]/40">
-                                        {{ $editorialTags[$index % 4] ?? $category->name }}
+                                        {{ $category->name }}
                                     </span>
                                 </div>
                             </div>

@@ -9,7 +9,7 @@
 @if($products->isNotEmpty())
     <section class="py-20 md:py-28 bg-[#FAF7F1] border-b border-[#E9DDCC]/80">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex flex-col sm:flex-row items-start sm:items-end justify-between mb-12 gap-4">
+            <div data-motion="reveal" class="flex flex-col sm:flex-row items-start sm:items-end justify-between mb-10 sm:mb-12 gap-4 border-b border-[#E9DDCC]/60 pb-6">
                 <div class="max-w-xl text-start">
                     <span class="text-xs font-bold text-[#7C8A72] uppercase tracking-wider block mb-1.5">
                         {{ current_locale() === 'ar' ? 'وصل حديثاً' : 'NEW ARRIVALS' }}
@@ -31,9 +31,9 @@
                 </a>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                @foreach($products as $product)
-                    <x-frontend.product-card :product="$product" />
+            <div data-motion="stagger-group" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5 sm:gap-6 xl:auto-rows-fr">
+                @foreach($products as $index => $product)
+                    <x-frontend.home-product-card :product="$product" :index="$index" />
                 @endforeach
             </div>
 

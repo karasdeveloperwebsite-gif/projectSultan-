@@ -20,7 +20,7 @@
 
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
             {{-- Section Header --}}
-            <div class="flex flex-col sm:flex-row items-start sm:items-end justify-between mb-12 gap-6">
+            <div data-motion="reveal" class="flex flex-col sm:flex-row items-start sm:items-end justify-between mb-10 sm:mb-12 gap-6 border-b border-[#E9DDCC]/60 pb-6">
                 <div class="max-w-2xl text-start">
                     <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#E9DDCC]/70 border border-[#E9DDCC] text-[#A85F3D] text-xs font-bold uppercase tracking-wider mb-3">
                         <span class="w-1.5 h-1.5 rounded-full bg-[#C5A46D]"></span>
@@ -48,21 +48,18 @@
             </div>
 
             {{-- 4-Column Fabric Cards Grid with Image Carousel inside each --}}
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                @foreach($products as $product)
-                    <x-frontend.product-card :product="$product" />
+            <div data-motion="stagger-group" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5 sm:gap-6 xl:auto-rows-fr">
+                @foreach($products as $index => $product)
+                    <x-frontend.home-product-card :product="$product" :index="$index" />
                 @endforeach
             </div>
 
             {{-- PART 4: Homepage WhatsApp Fabric Advisory & Consultation CTA --}}
-            <div class="mt-16 bg-[#242820] rounded-3xl p-8 sm:p-10 border border-[#C5A46D]/30 shadow-2xl relative overflow-hidden">
-                {{-- Decorative gold ambient gradient --}}
-                <div class="absolute -end-16 -top-16 w-64 h-64 bg-[#C5A46D]/15 rounded-full blur-2xl pointer-events-none"></div>
-
+            <div data-motion="reveal" class="mt-14 bg-[#242820] rounded-3xl p-8 sm:p-10 border border-[#C5A46D]/30 shadow-xl relative overflow-hidden">
                 <div class="relative z-10 flex flex-col md:flex-row items-center justify-between gap-8 text-center md:text-start">
                     <div class="max-w-2xl space-y-2">
                         <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#C5A46D]/20 text-[#C5A46D] text-[11px] font-bold tracking-wider uppercase mb-1">
-                            <span class="w-1.5 h-1.5 rounded-full bg-[#25D366] animate-ping"></span>
+                            <span class="w-1.5 h-1.5 rounded-full bg-[#25D366]"></span>
                             <span>{{ current_locale() === 'ar' ? 'استشارة فورية من خبير النسيج' : 'Instant Fabric Consultation' }}</span>
                         </div>
 

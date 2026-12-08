@@ -1,0 +1,6 @@
+/*
+ * Typography remains centralized in app.css. Licensed DIN Next Arabic font
+ * files are not present in public/fonts, so do not declare @font-face URLs
+ * that would fail in the browser. The system sans-serif stack is used until
+ * the licensed files are supplied.
+ */

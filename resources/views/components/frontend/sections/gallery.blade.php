@@ -1,14 +1,16 @@
 @props(['section', 'data'])
 
 @php
+    $locale = current_locale();
     $gallery = $data['gallery'] ?? collect();
     $title = $section?->title ?: __('frontend.gallery_title');
     $subtitle = $section?->subtitle ?: __('frontend.gallery_subtitle');
-    $siteName = \App\Models\Setting::get('site_name', current_locale() === 'ar' ? 'سلطان الأقمشة' : 'Sultan Fabrics');
+    $siteName = \App\Models\Setting::get('site_name', $locale === 'ar' ? 'سلطان الأقمشة' : 'Sultan Fabrics');
+    $videoService = app(\App\Services\VideoService::class);
 @endphp
 
 @if($gallery->isNotEmpty())
-    <section class="py-16 md:py-20 bg-white border-b border-[#E9DDCC]/70"
+    <section class="py-16 md:py-24 bg-white border-b border-[#E9DDCC]/80"
              x-data="{
                  openMedia(detail) {
                      if (window.openSultanMediaModal) {
@@ -20,123 +22,163 @@
              }">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             {{-- Header Row --}}
-            <div class="flex flex-col sm:flex-row items-start sm:items-end justify-between mb-10 gap-4">
-                <div class="max-w-xl text-start">
-                    <span class="text-xs font-bold text-[#7C8A72] uppercase tracking-wider block mb-1">
-                        {{ __('frontend.gallery_eyebrow') }}
-                    </span>
-                    <h2 class="text-2xl sm:text-3xl font-black text-[#3B3029] tracking-tight">
+            <div data-motion="reveal" class="flex flex-col sm:flex-row items-start sm:items-end justify-between mb-10 sm:mb-12 gap-4 border-b border-[#E9DDCC]/60 pb-6">
+                <div class="max-w-xl text-start space-y-2">
+                    <div class="inline-flex items-center gap-2">
+                        <span class="w-6 h-px bg-[#C5A46D]"></span>
+                        <span class="text-xs font-bold text-[#7C8A72] uppercase tracking-wider">
+                            {{ __('frontend.gallery_eyebrow') }}
+                        </span>
+                    </div>
+                    <h2 class="text-2xl sm:text-4xl font-black text-[#3B3029] tracking-tight">
                         {{ $title }}
                     </h2>
                     @if($subtitle)
-                        <p class="text-xs sm:text-sm text-[#3B3029]/70 mt-1.5 leading-relaxed">
+                        <p class="text-xs sm:text-sm text-[#3B3029]/70 leading-relaxed">
                             {{ $subtitle }}
                         </p>
                     @endif
                 </div>
 
                 <a href="{{ route('frontend.gallery.index') }}"
-                   class="inline-flex items-center gap-1.5 text-xs font-bold text-[#A85F3D] hover:text-[#935133] transition group">
+                   class="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-[#3B3029] hover:text-[#A85F3D] border-b border-[#C5A46D] pb-1 transition-colors group shrink-0">
                     <span>{{ __('frontend.showroom_gallery') }}</span>
-                    <span class="rtl:rotate-180 transform group-hover:translate-x-1 rtl:group-hover:-translate-x-1 transition-transform">&rarr;</span>
+                    <x-ui.icon name="chevron-right" class="w-4 h-4 text-[#C5A46D] rtl:rotate-180 group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5 transition-transform" />
                 </a>
             </div>
 
-            {{-- Grid of Curated Items (Responsive 2 / 3 / 6 Columns) --}}
-            <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
-                @foreach($gallery as $item)
+            {{-- YouTube / Reels-Inspired Editorial Media Grid --}}
+            <div data-motion="stagger-group" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6 items-start">
+                @foreach($gallery as $index => $item)
                     @php
                         $isVideo = $item->is_video;
                         $itemTitle = $item->title ?: $siteName;
                         $itemDesc = $item->description ?: '';
                         $itemUrl = $isVideo ? $item->video_url : $item->image_url;
-                        $itemEmbed = $item->video_embed_url;
+                        $detectedVideoType = $isVideo ? ($videoService->detectType($itemUrl) ?? 'external') : null;
+                        $itemEmbed = ($isVideo && in_array($detectedVideoType, ['youtube', 'vimeo'], true))
+                            ? $videoService->getEmbedUrl($itemUrl, autoplay: true)
+                            : null;
                         $itemThumb = $item->thumbnail_url;
                         $itemMime = $item->video_mime_type;
-                        $itemType = $item->video_type ?? 'video';
+                        $badgeLabel = match($detectedVideoType) {
+                            'youtube' => 'YouTube',
+                            'vimeo' => 'Vimeo',
+                            'direct' => $locale === 'ar' ? 'فيديو' : 'Video',
+                            'external' => $locale === 'ar' ? 'رابط فيديو' : 'Video Link',
+                            default => $locale === 'ar' ? 'صورة' : 'Photo',
+                        };
                         $payload = [
                             'type' => $isVideo ? 'video' : 'image',
-                            'videoType' => $itemType,
+                            'videoType' => $detectedVideoType ?? 'direct',
                             'url' => $itemUrl,
                             'embedUrl' => $itemEmbed,
                             'mimeType' => $itemMime,
                             'title' => $itemTitle,
                             'description' => $itemDesc,
+                            'platformLabel' => $badgeLabel,
+                            'portrait' => false,
                         ];
-                        $jsonPayload = json_encode($payload);
                     @endphp
 
-                    <div class="group relative rounded-2xl overflow-hidden aspect-square bg-[#3B3029] border border-[#E9DDCC] shadow-2xs hover:shadow-lg transition-all duration-300 cursor-pointer select-none"
-                         x-on:click="openMedia({{ $jsonPayload }})"
-                         onclick="if(window.openSultanMediaModal){ window.openSultanMediaModal({{ $jsonPayload }}); } else { window.dispatchEvent(new CustomEvent('open-media-modal', { detail: {{ $jsonPayload }} })); }">
+                    <article
+                        data-motion="stagger-item"
+                        x-data="{
+                            isPortrait: false,
+                            mediaFailed: false,
+                            payload: {{ Js::from($payload) }},
+                            launch() {
+                                this.payload.portrait = this.isPortrait;
+                                openMedia(this.payload);
+                            }
+                        }"
+                        class="group bg-[#FAF7F1] rounded-2xl border border-[#E9DDCC] hover:border-[#C5A46D] overflow-hidden shadow-xs hover:shadow-xl transition-all duration-300 flex flex-col"
+                    >
+                        <button
+                            type="button"
+                            @click="launch()"
+                            class="relative w-full overflow-hidden bg-[#2B231D] text-start focus:outline-none focus:ring-2 focus:ring-[#A85F3D]"
+                            :class="isPortrait ? 'aspect-[9/16] max-h-[460px]' : '{{ $isVideo ? 'aspect-video' : 'aspect-[4/3]' }}'"
+                        >
+                            @if($isVideo)
+                                @if(!empty($itemThumb))
+                                    <img src="{{ $itemThumb }}"
+                                         alt="{{ $itemTitle }}"
+                                         loading="lazy"
+                                         x-on:load="if ($el.naturalHeight > $el.naturalWidth) isPortrait = true"
+                                         x-on:error="mediaFailed = true"
+                                         class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700">
+                                @elseif($detectedVideoType === 'direct' && !empty($itemUrl))
+                                    <video src="{{ $itemUrl }}#t=0.5"
+                                           preload="metadata"
+                                           muted
+                                           playsinline
+                                           x-on:loadedmetadata="if ($el.videoHeight > $el.videoWidth) isPortrait = true"
+                                           x-on:error="mediaFailed = true"
+                                           class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700 pointer-events-none">
+                                    </video>
+                                @else
+                                    <div class="w-full h-full bg-gradient-to-br from-[#3B3029] via-[#2B231D] to-[#242820] flex items-center justify-center">
+                                        <span class="text-xs font-bold text-[#E9DDCC]/60">{{ $badgeLabel }}</span>
+                                    </div>
+                                @endif
 
-                        @if($isVideo)
-                            {{-- Video Item Display --}}
-                            @if(!empty($itemThumb))
-                                <img src="{{ $itemThumb }}"
-                                     alt="{{ $itemTitle }}"
-                                     loading="lazy"
-                                     class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700 pointer-events-none">
-                            @else
-                                <video src="{{ $itemUrl }}#t=0.5"
-                                       preload="metadata"
-                                       muted
-                                       playsinline
-                                       class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700 pointer-events-none">
-                                </video>
-                            @endif
-
-                            {{-- Dark Gradient & Play Overlay --}}
-                            <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent pointer-events-none"></div>
-
-                            <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
-                                <span class="w-10 h-10 rounded-full bg-white/90 text-[#A85F3D] flex items-center justify-center shadow-md transform group-hover:scale-110 group-hover:bg-[#A85F3D] group-hover:text-white transition-all duration-300">
-                                    <svg class="w-4 h-4 ms-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
-                                </span>
-                            </div>
-
-                            {{-- Video Badge --}}
-                            <div class="absolute top-2 start-2 pointer-events-none">
-                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider bg-black/60 backdrop-blur-xs text-white border border-white/20">
-                                    <svg class="w-2 h-2" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
-                                    {{ $itemType }}
-                                </span>
-                            </div>
-
-                            @if($item->title)
-                                <div class="absolute bottom-0 inset-x-0 p-2.5 flex items-end pointer-events-none">
-                                    <span class="text-[11px] font-bold text-white line-clamp-1 drop-shadow-xs">{{ $item->title }}</span>
+                                {{-- Fallback if video thumbnail fails --}}
+                                <div x-show="mediaFailed" x-cloak class="absolute inset-0 bg-[#2B231D] flex flex-col items-center justify-center p-4 text-center">
+                                    <span class="text-sm font-bold text-[#E9DDCC]">{{ $itemTitle }}</span>
                                 </div>
-                            @endif
-                        @else
-                            {{-- Image Item Display --}}
-                            @if(!empty($itemUrl))
-                                <img src="{{ $itemUrl }}"
-                                     alt="{{ $itemTitle }}"
-                                     loading="lazy"
-                                     class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700 pointer-events-none"
-                                     onerror="this.onerror=null; this.src='{{ asset('images/placeholder-fabric.webp') }}';">
-                                
-                                <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity p-2.5 flex items-end justify-between pointer-events-none">
-                                    @if($item->title)
-                                        <span class="text-[11px] font-bold text-white line-clamp-1">{{ $item->title }}</span>
-                                    @endif
-                                    <span class="w-6 h-6 rounded-full bg-white/90 text-[#A85F3D] flex items-center justify-center shrink-0">
-                                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7" />
-                                        </svg>
+
+                                {{-- Scrim & Play Button --}}
+                                <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 to-transparent pointer-events-none"></div>
+
+                                <div class="absolute top-3 start-3 end-3 flex items-center justify-between gap-2 pointer-events-none">
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#2B231D]/85 backdrop-blur-xs text-[#FAF7F1] border border-white/15">
+                                        <svg class="w-2.5 h-2.5 text-[#A85F3D]" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+                                        <span x-text="isPortrait ? '{{ $locale === 'ar' ? 'ريلز' : 'Reel' }}' : '{{ $badgeLabel }}'"></span>
+                                    </span>
+                                </div>
+
+                                <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
+                                    <span class="w-14 h-14 rounded-full bg-[#A85F3D]/95 group-hover:bg-[#A85F3D] group-hover:scale-110 text-white flex items-center justify-center shadow-xl border-2 border-white/50 transition-all duration-300">
+                                        <svg class="w-6 h-6 ms-0.5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
                                     </span>
                                 </div>
                             @else
-                                <div class="w-full h-full flex flex-col items-center justify-center p-3 text-center bg-gradient-to-br from-[#F5EEE4] to-[#FAF7F1] pointer-events-none">
-                                    <span class="text-xl font-bold text-[#A85F3D] mb-1">س</span>
-                                    @if($item->title)
-                                        <span class="text-[11px] font-bold text-[#3B3029] line-clamp-2">{{ $item->title }}</span>
-                                    @endif
-                                </div>
+                                @if(!empty($itemUrl))
+                                    <img src="{{ $itemUrl }}"
+                                         alt="{{ $itemTitle }}"
+                                         loading="lazy"
+                                         x-on:load="if ($el.naturalHeight > $el.naturalWidth * 1.15) isPortrait = true"
+                                         onerror="this.onerror=null; this.src='{{ asset('images/placeholder-fabric.webp') }}';"
+                                         class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700">
+                                    <div class="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none"></div>
+                                    <span class="absolute top-3 end-3 w-8 h-8 rounded-full bg-white/90 text-[#3B3029] flex items-center justify-center shadow-sm opacity-0 group-hover:opacity-100 transition-opacity">
+                                        <x-ui.icon name="eye" class="w-4 h-4" />
+                                    </span>
+                                @else
+                                    <div class="w-full h-full flex flex-col items-center justify-center p-6 text-center bg-gradient-to-br from-[#F5EEE4] to-[#FAF7F1]">
+                                        <span class="text-2xl font-bold text-[#A85F3D] mb-1">س</span>
+                                    </div>
+                                @endif
                             @endif
+                        </button>
+
+                        {{-- Clean Editorial Caption Bar (only when title or description exists) --}}
+                        @if($item->title || $item->description)
+                            <div class="p-4 text-start space-y-1 bg-white border-t border-[#EFE6D9]">
+                                @if($item->title)
+                                    <h3 class="text-sm font-bold text-[#3B3029] group-hover:text-[#A85F3D] transition-colors line-clamp-1">
+                                        {{ $item->title }}
+                                    </h3>
+                                @endif
+                                @if($item->description)
+                                    <p class="text-xs text-[#625349] line-clamp-2 leading-relaxed">
+                                        {{ $item->description }}
+                                    </p>
+                                @endif
+                            </div>
                         @endif
-                    </div>
+                    </article>
                 @endforeach
             </div>
         </div>

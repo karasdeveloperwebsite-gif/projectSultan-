@@ -26,7 +26,7 @@
 
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
             {{-- Section Header --}}
-            <div class="text-center max-w-3xl mx-auto mb-16 space-y-4">
+            <div data-motion="reveal" class="text-center max-w-3xl mx-auto mb-12 sm:mb-14 space-y-3">
                 <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full {{ $isDark ? 'bg-[#C5A46D]/15 text-[#C5A46D] border border-[#C5A46D]/30' : 'bg-[#E9DDCC]/80 text-[#A85F3D] border border-[#E9DDCC]' }} text-xs font-bold uppercase tracking-wider">
                     <span class="w-1.5 h-1.5 rounded-full {{ $isDark ? 'bg-[#C5A46D]' : 'bg-[#A85F3D]' }}"></span>
                     <span>{{ $siteName }} — {{ current_locale() === 'ar' ? 'المعايير المعتمدة' : 'THE SULTAN PROMISE' }}</span>
@@ -44,7 +44,7 @@
             </div>
 
             {{-- Editorial Bento / Staggered Cards Grid --}}
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-8">
+            <div data-motion="stagger-group" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
                 @foreach($cards as $index => $card)
                     @php
                         $cardTitle = current_locale() === 'ar' 
@@ -64,14 +64,15 @@
                         $num = str_pad($index + 1, 2, '0', STR_PAD_LEFT);
                     @endphp
 
-                    <div class="group relative rounded-3xl overflow-hidden {{ $isDark ? 'bg-[#2B231D]/80 border border-[#C5A46D]/20 shadow-xl' : 'bg-white border border-[#E9DDCC] shadow-md hover:shadow-2xl' }} transition-all duration-500 hover:-translate-y-2 flex flex-col justify-between">
+                    <div data-motion="stagger-item" class="group relative rounded-2xl overflow-hidden {{ $isDark ? 'bg-[#2B231D]/90 border border-[#C5A46D]/25 shadow-lg' : 'bg-white border border-[#E9DDCC] shadow-xs hover:shadow-xl hover:border-[#C5A46D]' }} transition-all duration-300 hover:-translate-y-1 flex flex-col justify-between">
                         {{-- Image Frame --}}
                         <div class="relative aspect-[4/5] bg-black/10 overflow-hidden">
                             @if(!empty($cardImg))
                                 <img src="{{ $cardImg }}"
                                      alt="{{ $cardAlt }}"
                                      loading="lazy"
-                                     class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700 ease-out">
+                                     onerror="this.onerror=null; this.src='{{ asset('images/placeholder-fabric.webp') }}';"
+                                     class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700 ease-out">
                             @else
                                 <div class="w-full h-full flex flex-col items-center justify-center p-6 text-center {{ $isDark ? 'bg-black/30' : 'bg-[#FAF7F1]' }}">
                                     <span class="w-12 h-12 rounded-full bg-[#C5A46D]/15 text-[#C5A46D] flex items-center justify-center font-bold text-lg mb-2">

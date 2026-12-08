@@ -88,7 +88,7 @@
 
             {{-- Editorial Image Column (Clean, No Obstructive Overlays) --}}
             <div class="lg:col-span-5">
-                <div class="relative rounded-3xl overflow-hidden border border-[#E9DDCC] shadow-xl aspect-[4/5] bg-[#E9DDCC] group">
+                <div class="relative rounded-3xl overflow-hidden border border-[#E9DDCC] shadow-xl aspect-[4/5] bg-[#2B231D] group">
                     @php
                         $isBrandVideo = !empty($imageUrl) && (
                             preg_match('/\.(mp4|webm|ogg|mov)(\?.*)?$/i', $imageUrl) ||
@@ -104,7 +104,7 @@
                         <img src="{{ $imageUrl }}"
                              alt="{{ $title ?? $siteName }}"
                              loading="lazy"
-                             class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700">
+                             class="w-full h-full object-contain object-center transition-transform duration-700 group-hover:scale-[1.015]">
                     @endif
                     
                     {{-- Optional image caption ONLY if defined from backend --}}

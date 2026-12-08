@@ -1,3 +1,4 @@
+@import './fonts.css';
 @import 'tailwindcss';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
@@ -6,7 +7,9 @@
 @source '../**/*.js';
 
 :root {
-    /* Official Sultan Fabrics Brand Palette: Warm Textile Elegance */
+    /* ======================================================================
+       Official Sultan Fabrics Brand Palette: Warm Textile Editorial
+       ====================================================================== */
     --brand-ivory: #FAF7F1;
     --brand-sand: #E9DDCC;
     --brand-sand-light: #F5EEE4;
@@ -20,33 +23,87 @@
     --brand-sage-hover: #68745F;
     --brand-sage-light: #EFF3ED;
 
-    /* Complementary Editorial Olive & Gold Palette */
+    /* Complementary Editorial Olive & Restrained Gold */
     --brand-olive-deep: #424936;
     --brand-olive-muted: #68745B;
     --brand-olive-soft: #879078;
     --brand-gold-champagne: #C5A46D;
 
-    /* Semantic Design Tokens */
-    --color-background: var(--brand-ivory);
-    --color-surface: #FFFFFF;
-    --color-surface-sand: var(--brand-sand);
-    --color-text-primary: var(--brand-charcoal);
-    --color-text-secondary: var(--brand-charcoal-muted);
+    /* ======================================================================
+       Semantic Design Tokens (Source of Truth: design-system/MASTER.md)
+       ====================================================================== */
     --color-primary: var(--brand-copper);
     --color-primary-hover: var(--brand-copper-hover);
+    --color-on-primary: #FAF7F1;
     --color-secondary: var(--brand-sage);
+    --color-secondary-hover: var(--brand-sage-hover);
+    --color-accent: var(--brand-gold-champagne);
+
+    --color-background: var(--brand-ivory);
+    --color-surface: #FFFFFF;
+    --color-surface-subtle: var(--brand-sand-light);
+    --color-surface-sand: var(--brand-sand);
+
+    --color-text-primary: var(--brand-charcoal);
+    --color-text-secondary: var(--brand-charcoal-muted);
     --color-border: #E2D5C4;
     --color-border-subtle: #EFE6D9;
-    --color-success: #10B981;
-    --color-error: #E11D48;
+    --color-ring: var(--brand-copper);
+
+    /* Status Semantics (WCAG AA Contrast Verified) */
+    --color-success: #2E6F40;
+    --color-success-soft: #EFF3ED;
+    --color-warning: #B45309;
+    --color-warning-soft: #FEF3C7;
+    --color-error: #BE123C;
+    --color-error-soft: #FFF1F2;
+    --color-info: #1D4ED8;
+    --color-info-soft: #EFF6FF;
+
     --color-whatsapp: #25D366;
     --color-footer-bg: #242820;
+
+    /* Typography Scale */
+    --font-sans: 'DIN Next Arabic', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --text-display: 2.25rem;
+    --text-h1: 1.875rem;
+    --text-h2: 1.5rem;
+    --text-h3: 1.25rem;
+    --text-h4: 1.125rem;
+    --text-body: 0.9375rem;
+    --text-body-compact: 0.875rem;
+    --text-small: 0.75rem;
+
+    /* Spacing Conventions */
+    --space-control-y: 0.5rem;
+    --space-control-x: 0.75rem;
+    --space-card: 1.25rem;
+    --space-section-admin: 1.5rem;
+    --space-section-public: 4rem;
+
+    /* Radius Conventions */
+    --radius-sm: 0.375rem;
+    --radius-md: 0.5rem;
+    --radius-lg: 0.75rem;
+    --radius-xl: 1rem;
+    --radius-full: 9999px;
+
+    /* Shadow Conventions (Warm Charcoal Tint) */
+    --shadow-xs: 0 1px 2px 0 rgba(59, 48, 41, 0.04);
+    --shadow-sm: 0 2px 6px -1px rgba(59, 48, 41, 0.06), 0 1px 2px -1px rgba(59, 48, 41, 0.04);
+    --shadow-md: 0 10px 25px -5px rgba(59, 48, 41, 0.10), 0 4px 10px -4px rgba(59, 48, 41, 0.06);
+
+    /* Transitions */
+    --transition-fast: 150ms cubic-bezier(0.16, 1, 0.3, 1);
+    --transition-base: 200ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
+    /* Unified Typography */
+    --font-sans: 'DIN Next Arabic', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif, 'Apple Color Emoji',
+        'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
 
+    /* Brand Tokens */
     --color-brand-ivory: #FAF7F1;
     --color-brand-sand: #E9DDCC;
     --color-brand-sand-light: #F5EEE4;
@@ -66,7 +123,66 @@
     --color-brand-olive-soft: #879078;
     --color-brand-gold-champagne: #C5A46D;
 
+    /* Semantic Tailwind Color Utilities */
+    --color-primary: #A85F3D;
+    --color-primary-hover: #935133;
+    --color-on-primary: #FAF7F1;
+    --color-secondary: #7C8A72;
+    --color-accent: #C5A46D;
+    --color-background: #FAF7F1;
+    --color-surface: #FFFFFF;
+    --color-surface-subtle: #F5EEE4;
+    --color-ink: #3B3029;
+    --color-ink-muted: #625349;
+    --color-line: #E2D5C4;
+    --color-line-subtle: #EFE6D9;
+    --color-ring: #A85F3D;
+    --color-success: #2E6F40;
+    --color-warning: #B45309;
+    --color-error: #BE123C;
+    --color-info: #1D4ED8;
+
     --color-whatsapp: #25D366;
+}
+
+@layer base {
+    [x-cloak] {
+        display: none !important;
+    }
+
+    html,
+    body {
+        font-family: var(--font-sans);
+        color: var(--color-text-primary);
+        background-color: var(--color-background);
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+    }
+
+    :focus-visible {
+        outline: 2px solid var(--color-ring);
+        outline-offset: 2px;
+    }
+
+    button:not(:disabled),
+    [role="button"]:not([aria-disabled="true"]),
+    a[href],
+    select:not(:disabled),
+    input[type="checkbox"]:not(:disabled),
+    input[type="radio"]:not(:disabled) {
+        cursor: pointer;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
 }
 
 /* ==========================================================================
@@ -122,130 +238,156 @@ html {
     background: #A85F3D;
 }
 
+/* Dark sidebar scrollbar */
+.admin-sidebar-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: #625349 #3B3029;
+}
+
+.admin-sidebar-scroll::-webkit-scrollbar {
+    width: 5px;
+}
+
+.admin-sidebar-scroll::-webkit-scrollbar-track {
+    background: #3B3029;
+}
+
+.admin-sidebar-scroll::-webkit-scrollbar-thumb {
+    background: #625349;
+    border-radius: 9999px;
+}
+
 /* ==========================================================================
-   Admin Dashboard Theme Components (Warm Textile Elegance)
+   Admin Dashboard Legacy & Foundation Utilities (Token-Backed)
    ========================================================================== */
 
 .admin-sidebar {
-    background-color: var(--brand-charcoal) !important;
-    color: var(--brand-sand) !important;
+    background-color: var(--brand-charcoal);
+    color: var(--brand-sand);
+}
+
+/* Prevent first-paint width flicker when sidebar preference is collapsed */
+@media (min-width: 1024px) {
+    html.sidebar-collapsed-init .admin-sidebar {
+        width: 4.5rem;
+    }
 }
 
 .admin-nav-item {
-    color: var(--brand-sand) !important;
-    transition: background-color 0.15s ease, color 0.15s ease;
+    color: var(--brand-sand);
+    transition: background-color var(--transition-fast), color var(--transition-fast);
 }
 
 .admin-nav-item:hover {
-    background-color: rgba(98, 83, 73, 0.45) !important;
-    color: #FAF7F1 !important;
+    background-color: rgba(98, 83, 73, 0.45);
+    color: var(--brand-ivory);
 }
 
 .admin-nav-item.active {
-    background-color: var(--brand-copper) !important;
-    color: #FAF7F1 !important;
-    font-weight: 600 !important;
+    background-color: var(--color-primary);
+    color: var(--color-on-primary);
+    font-weight: 600;
 }
 
 .admin-card {
-    background-color: #FFFFFF;
-    border: 1px solid var(--brand-sand);
-    border-radius: 0.75rem;
-    box-shadow: 0 1px 2px 0 rgba(59, 48, 41, 0.04);
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-xs);
 }
 
 .admin-card-header {
-    border-bottom: 1px solid rgba(233, 221, 204, 0.7);
+    border-bottom: 1px solid var(--color-border-subtle);
     padding: 1rem 1.25rem;
 }
 
 .admin-table-container {
-    background-color: #FFFFFF;
-    border: 1px solid var(--brand-sand);
-    border-radius: 0.75rem;
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
     overflow: hidden;
-    box-shadow: 0 1px 2px 0 rgba(59, 48, 41, 0.04);
+    box-shadow: var(--shadow-xs);
 }
 
 .admin-table thead th {
     background-color: rgba(233, 221, 204, 0.35);
-    color: var(--brand-charcoal);
+    color: var(--color-text-primary);
     font-weight: 700;
     font-size: 0.75rem;
-    letter-spacing: 0.05em;
+    letter-spacing: 0.04em;
     text-transform: uppercase;
     padding: 0.75rem 1rem;
-    border-bottom: 1px solid var(--brand-sand);
+    border-bottom: 1px solid var(--color-border);
 }
 
 .admin-table tbody tr {
-    border-bottom: 1px solid rgba(233, 221, 204, 0.45);
-    transition: background-color 0.12s ease;
+    border-bottom: 1px solid var(--color-border-subtle);
+    transition: background-color 120ms ease;
 }
 
 .admin-table tbody tr:hover {
-    background-color: rgba(233, 221, 204, 0.15);
+    background-color: rgba(233, 221, 204, 0.18);
 }
 
 .admin-input {
-    border: 1px solid var(--brand-sand);
-    background-color: #FFFFFF;
-    color: var(--brand-charcoal);
-    border-radius: 0.5rem;
-    padding: 0.5rem 0.75rem;
-    font-size: 0.875rem;
-    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    border: 1px solid var(--color-border);
+    background-color: var(--color-surface);
+    color: var(--color-text-primary);
+    border-radius: var(--radius-md);
+    padding: var(--space-control-y) var(--space-control-x);
+    font-size: var(--text-body-compact);
+    transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
 .admin-input:focus {
     outline: none;
-    border-color: var(--brand-copper);
+    border-color: var(--color-primary);
     box-shadow: 0 0 0 3px rgba(168, 95, 61, 0.15);
 }
 
 .admin-btn-primary {
-    background-color: var(--brand-copper);
-    color: #FAF7F1;
+    background-color: var(--color-primary);
+    color: var(--color-on-primary);
     font-weight: 600;
-    border-radius: 0.5rem;
+    border-radius: var(--radius-md);
     padding: 0.5rem 1rem;
-    font-size: 0.875rem;
+    font-size: var(--text-body-compact);
     display: inline-flex;
     align-items: center;
     gap: 0.375rem;
-    transition: background-color 0.15s ease;
+    transition: background-color var(--transition-fast);
 }
 
 .admin-btn-primary:hover {
-    background-color: var(--brand-copper-hover);
+    background-color: var(--color-primary-hover);
 }
 
 .admin-badge-published {
-    background-color: var(--brand-sage-light);
-    color: #2E4E2C;
+    background-color: var(--color-success-soft);
+    color: var(--color-success);
     border: 1px solid rgba(124, 138, 114, 0.35);
     font-weight: 600;
-    border-radius: 9999px;
+    border-radius: var(--radius-full);
     padding: 0.125rem 0.5rem;
-    font-size: 0.75rem;
+    font-size: var(--text-small);
 }
 
 .admin-badge-draft {
-    background-color: var(--brand-sand-light);
-    color: var(--brand-charcoal-muted);
-    border: 1px solid var(--brand-sand);
+    background-color: var(--color-surface-subtle);
+    color: var(--color-text-secondary);
+    border: 1px solid var(--color-border);
     font-weight: 600;
-    border-radius: 9999px;
+    border-radius: var(--radius-full);
     padding: 0.125rem 0.5rem;
-    font-size: 0.75rem;
+    font-size: var(--text-small);
 }
 
 .admin-badge-featured {
     background-color: var(--brand-copper-light);
-    color: var(--brand-copper);
+    color: var(--color-primary);
     border: 1px solid rgba(168, 95, 61, 0.3);
     font-weight: 600;
-    border-radius: 9999px;
+    border-radius: var(--radius-full);
     padding: 0.125rem 0.5rem;
-    font-size: 0.75rem;
+    font-size: var(--text-small);
 }
