@@ -137,7 +137,7 @@
                     <li>
                         <a href="{{ route('frontend.about', ['locale' => current_locale()]) }}" 
                            class="text-[#FAF7F1]/80 hover:text-[#A85F3D] transition-colors duration-150 inline-block">
-                            من نحن
+                            {{ __('frontend.our_story') }}
                         </a>
                     </li>
                     <li>
@@ -149,13 +149,13 @@
                     <li>
                         <a href="{{ route('frontend.categories.index', ['locale' => current_locale()]) }}" 
                            class="text-[#FAF7F1]/80 hover:text-[#A85F3D] transition-colors duration-150 inline-block">
-                            التصنيفات
+                            {{ __('frontend.our_collections') }}
                         </a>
                     </li>
                     <li>
                         <a href="{{ route('frontend.collections.index', ['locale' => current_locale()]) }}" 
                            class="text-[#FAF7F1]/80 hover:text-[#A85F3D] transition-colors duration-150 inline-block">
-                            المجموعات
+                            {{ __('frontend.sultan_collections') }}
                         </a>
                     </li>
                     <li>
@@ -167,7 +167,7 @@
                     <li>
                         <a href="{{ route('frontend.contact', ['locale' => current_locale()]) }}" 
                            class="text-[#FAF7F1]/80 hover:text-[#A85F3D] transition-colors duration-150 inline-block">
-                            اتصل بنا
+                            {{ __('frontend.contact_us') }}
                         </a>
                     </li>
                 </ul>

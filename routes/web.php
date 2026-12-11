@@ -22,6 +22,7 @@ use App\Livewire\Admin\Pages\PageCreate;
 use App\Livewire\Admin\Pages\PageEdit;
 use App\Livewire\Admin\Pages\PageIndex;
 use App\Livewire\Admin\Products\ProductCreate;
+use App\Livewire\Admin\Products\ProductColorIndex;
 use App\Livewire\Admin\Products\ProductEdit;
 use App\Livewire\Admin\Products\ProductIndex;
 use App\Livewire\Admin\Profile\ProfileManager;
@@ -105,6 +106,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
 
     // Products
     Route::get('/products', ProductIndex::class)->name('products');
+    Route::get('/products/colors', ProductColorIndex::class)->name('product-colors');
     Route::get('/products/create', ProductCreate::class)->name('products.create');
     Route::get('/products/{product}/edit', ProductEdit::class)->name('products.edit');
 

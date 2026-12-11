@@ -473,5 +473,8 @@ class DatabaseSeeder extends Seeder
 
         // 10. Dynamic Page Sections
         $this->call(PageSectionSeeder::class);
+
+        // Verified product-color options and explicit product-color data.
+        $this->call(ProductColorSeeder::class);
     }
 }

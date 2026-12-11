@@ -4,6 +4,9 @@
     $targetLanguageLabel = $current === 'ar' ? 'English' : 'العربية';
     $switchUrl = alternate_url($targetLocale);
     $customNavPages = \App\Models\Page::published()->inNav()->ordered()->get()->filter(fn($p) => !$p->isSystemPage());
+    $primaryCategories = \App\Models\Category::active()->root()
+        ->with(['media', 'primaryImage', 'children' => fn ($query) => $query->active()->with(['media', 'primaryImage'])])
+        ->ordered()->get();
 @endphp
 
 <header x-data="{ mobileMenuOpen: false }" class="sticky top-0 z-40 bg-[#FAF7F1]/95 backdrop-blur-md border-b border-[#E9DDCC]/80 transition-all shadow-xs">
@@ -26,7 +29,7 @@
                 {{-- 2. من نحن --}}
                 <a href="{{ route('frontend.about') }}"
                    class="px-3.5 py-2 text-sm font-semibold rounded-lg transition {{ request()->routeIs('frontend.about') ? 'text-[#A85F3D] bg-[#F5EEE4] font-bold' : 'text-[#3B3029] hover:text-[#A85F3D] hover:bg-[#F5EEE4]/60' }}">
-                    {{ __('frontend.about') }}
+                    {{ __('frontend.our_story') }}
                 </a>
 
                 {{-- 3. الأقمشة والمنتجات --}}
@@ -35,16 +38,40 @@
                     {{ __('frontend.products') }}
                 </a>
 
-                {{-- 4. التصنيفات --}}
-                <a href="{{ route('frontend.categories.index') }}"
-                   class="px-3.5 py-2 text-sm font-semibold rounded-lg transition {{ request()->routeIs('frontend.categories.*') ? 'text-[#A85F3D] bg-[#F5EEE4] font-bold' : 'text-[#3B3029] hover:text-[#A85F3D] hover:bg-[#F5EEE4]/60' }}">
-                    {{ __('frontend.categories') }}
-                </a>
+                {{-- 4. تشكيلاتنا --}}
+                <div x-data="{ open: false }" @mouseenter="open = true" @mouseleave="open = false" @keydown.escape="open = false" @focusout="if (!$el.contains($event.relatedTarget)) open = false" class="relative flex items-center rounded-lg {{ request()->routeIs('frontend.categories.*') ? 'bg-[#F5EEE4]' : '' }}">
+                    <a href="{{ route('frontend.categories.index') }}" @focus="open = true"
+                       class="py-2 ps-3.5 pe-1 text-sm font-semibold transition {{ request()->routeIs('frontend.categories.*') ? 'text-[#A85F3D] font-bold' : 'text-[#3B3029] hover:text-[#A85F3D]' }}">
+                        {{ __('frontend.our_collections') }}
+                    </a>
+                    <button type="button" @click="open = true" :aria-expanded="open.toString()" aria-haspopup="true" aria-label="{{ __('frontend.our_collections') }}"
+                            class="me-1 flex h-10 w-8 items-center justify-center rounded-md text-[#625349] hover:text-[#A85F3D] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#A85F3D]">
+                        <svg class="h-4 w-4 transition-transform" :class="open ? 'rotate-180' : ''" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.22 7.47a.75.75 0 0 1 1.06 0L10 11.19l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 8.53a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" /></svg>
+                    </button>
+                    <div x-show="open" x-cloak x-transition @click.outside="open = false" class="absolute start-0 top-full z-50 mt-2 w-[22rem] rounded-xl border border-[#E9DDCC] bg-white p-2 shadow-xl">
+                        @foreach($primaryCategories as $mainCategory)
+                            @php
+                                $menuImage = $mainCategory->primaryImage ?? $mainCategory->media->first();
+                                if (!$menuImage) {
+                                    foreach ($mainCategory->children as $menuChild) {
+                                        $menuImage = $menuChild->primaryImage ?? $menuChild->media->first();
+                                        if ($menuImage) break;
+                                    }
+                                }
+                            @endphp
+                            <a href="{{ route('frontend.categories.show', ['slug' => localized_slug($mainCategory)]) }}" @focus="open = true" class="flex min-h-[68px] items-center gap-3 rounded-lg p-2 transition hover:bg-[#FAF7F1] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#A85F3D]">
+                                @if($menuImage)<img src="{{ $menuImage->url }}" alt="" class="h-12 w-14 shrink-0 rounded-md object-cover">@else<div class="h-12 w-14 shrink-0 rounded-md bg-[#F5EEE4]"></div>@endif
+                                <span class="min-w-0 flex-1 text-sm font-bold text-[#3B3029]">{{ $mainCategory->name }}</span>
+                                <svg class="h-4 w-4 shrink-0 text-[#A85F3D] rtl:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M5 12h14m-6-6 6 6-6 6" /></svg>
+                            </a>
+                        @endforeach
+                    </div>
+                </div>
 
                 {{-- 5. المجموعات --}}
                 <a href="{{ route('frontend.collections.index') }}"
                    class="px-3.5 py-2 text-sm font-semibold rounded-lg transition {{ request()->routeIs('frontend.collections.*') ? 'text-[#A85F3D] bg-[#F5EEE4] font-bold' : 'text-[#3B3029] hover:text-[#A85F3D] hover:bg-[#F5EEE4]/60' }}">
-                    {{ __('frontend.collections') }}
+                    {{ __('frontend.sultan_collections') }}
                 </a>
 
                 {{-- 6. معرض الصور --}}
@@ -56,7 +83,7 @@
                 {{-- 7. اتصل بنا --}}
                 <a href="{{ route('frontend.contact') }}"
                    class="px-3.5 py-2 text-sm font-semibold rounded-lg transition {{ request()->routeIs('frontend.contact') ? 'text-[#A85F3D] bg-[#F5EEE4] font-bold' : 'text-[#3B3029] hover:text-[#A85F3D] hover:bg-[#F5EEE4]/60' }}">
-                    {{ __('frontend.contact') }}
+                    {{ __('frontend.contact_us') }}
                 </a>
 
                 {{-- Custom Dynamic Pages marked show_in_nav --}}
@@ -124,7 +151,7 @@
         {{-- 2. من نحن --}}
         <a href="{{ route('frontend.about') }}"
            class="block px-3.5 py-2.5 rounded-xl font-bold text-sm transition {{ request()->routeIs('frontend.about') ? 'bg-[#F5EEE4] text-[#A85F3D]' : 'text-[#3B3029] hover:bg-[#F5EEE4]' }}">
-            {{ __('frontend.about') }}
+            {{ __('frontend.our_story') }}
         </a>
 
         {{-- 3. الأقمشة والمنتجات --}}
@@ -133,16 +160,24 @@
             {{ __('frontend.products') }}
         </a>
 
-        {{-- 4. التصنيفات --}}
-        <a href="{{ route('frontend.categories.index') }}"
-           class="block px-3.5 py-2.5 rounded-xl font-bold text-sm transition {{ request()->routeIs('frontend.categories.*') ? 'bg-[#F5EEE4] text-[#A85F3D]' : 'text-[#3B3029] hover:bg-[#F5EEE4]' }}">
-            {{ __('frontend.categories') }}
-        </a>
+        {{-- 4. تشكيلاتنا --}}
+        <details class="group rounded-xl {{ request()->routeIs('frontend.categories.*') ? 'bg-[#F5EEE4]' : '' }}">
+            <summary class="flex min-h-11 cursor-pointer list-none items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-bold text-[#3B3029] transition hover:bg-[#F5EEE4] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#A85F3D]">
+                <span>{{ __('frontend.our_collections') }}</span>
+                <svg class="h-4 w-4 transition-transform group-open:rotate-180" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.22 7.47a.75.75 0 0 1 1.06 0L10 11.19l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 8.53a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" /></svg>
+            </summary>
+            <div class="space-y-1 px-2 pb-2 ps-5">
+                <a href="{{ route('frontend.categories.index') }}" class="block min-h-11 rounded-lg px-3 py-3 text-sm font-bold text-[#A85F3D] transition hover:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#A85F3D]">{{ __('frontend.discover_sultan_collections') }}</a>
+                @foreach($primaryCategories as $mainCategory)
+                    <a href="{{ route('frontend.categories.show', ['slug' => localized_slug($mainCategory)]) }}" class="block min-h-11 rounded-lg px-3 py-3 text-sm font-semibold text-[#625349] transition hover:bg-white hover:text-[#A85F3D] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#A85F3D]">{{ $mainCategory->name }}</a>
+                @endforeach
+            </div>
+        </details>
 
         {{-- 5. المجموعات --}}
         <a href="{{ route('frontend.collections.index') }}"
            class="block px-3.5 py-2.5 rounded-xl font-bold text-sm transition {{ request()->routeIs('frontend.collections.*') ? 'bg-[#F5EEE4] text-[#A85F3D]' : 'text-[#3B3029] hover:bg-[#F5EEE4]' }}">
-            {{ __('frontend.collections') }}
+            {{ __('frontend.sultan_collections') }}
         </a>
 
         {{-- 6. معرض الصور --}}
@@ -154,7 +189,7 @@
         {{-- 7. اتصل بنا --}}
         <a href="{{ route('frontend.contact') }}"
            class="block px-3.5 py-2.5 rounded-xl font-bold text-sm transition {{ request()->routeIs('frontend.contact') ? 'bg-[#F5EEE4] text-[#A85F3D]' : 'text-[#3B3029] hover:bg-[#F5EEE4]' }}">
-            {{ __('frontend.contact') }}
+            {{ __('frontend.contact_us') }}
         </a>
 
         {{-- Custom Dynamic Pages --}}

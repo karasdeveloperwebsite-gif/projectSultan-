@@ -104,6 +104,12 @@
                 :active="request()->routeIs('admin.products*')"
             />
             <x-admin.sidebar-item
+                :href="route('admin.product-colors')"
+                icon="palette"
+                :label="__('admin.product_colors')"
+                :active="request()->routeIs('admin.product-colors')"
+            />
+            <x-admin.sidebar-item
                 :href="route('admin.collections')"
                 icon="layers"
                 :label="__('admin.collections')"

@@ -6,6 +6,7 @@ use App\Livewire\Forms\ProductInputForm;
 use App\Models\Category;
 use App\Models\Collection;
 use App\Models\Product;
+use App\Models\ProductColor;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -91,6 +92,7 @@ class ProductCreate extends Component
             'isEditing' => false,
             'categories' => $categories,
             'collections' => $collections,
+            'colors' => ProductColor::active()->ordered()->get(),
             'heading' => __('admin.create_product'),
         ]);
     }

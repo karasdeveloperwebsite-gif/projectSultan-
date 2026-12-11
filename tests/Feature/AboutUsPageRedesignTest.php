@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Livewire\Admin\Pages\PageEdit;
 use App\Models\Page;
 use App\Models\PageSection;
+use App\Models\Product;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -49,6 +50,57 @@ class AboutUsPageRedesignTest extends TestCase
         $responseEn = $this->get('/en/about');
         $responseEn->assertStatus(200);
         $responseEn->assertSee('Sultan Fabrics');
+    }
+
+    public function test_about_products_use_real_alternatives_and_link_to_localized_product_details(): void
+    {
+        $this->aboutPage->sections()->create([
+            'section_key' => 'about_products_test',
+            'type' => PageSection::TYPE_FEATURED_PRODUCTS,
+            'title_ar' => 'منتجاتنا',
+            'title_en' => 'Our Products',
+            'is_active' => true,
+            'sort_order' => 1,
+            'configuration' => ['limit' => 8],
+        ]);
+
+        $featuredHomeProduct = Product::factory()->create([
+            'name_ar' => 'منتج الرئيسية المميز',
+            'name_en' => 'Featured Home Product',
+            'is_featured' => true,
+            'created_at' => now()->subDays(2),
+        ]);
+        $latestHomeProduct = Product::factory()->create([
+            'name_ar' => 'أحدث منتج الرئيسية',
+            'name_en' => 'Latest Home Product',
+            'created_at' => now(),
+        ]);
+        for ($index = 1; $index < 8; $index++) {
+            Product::factory()->create(['created_at' => now()->subHours($index)]);
+        }
+        $alternative = Product::factory()->create([
+            'name_ar' => 'منتج بديل حقيقي',
+            'name_en' => 'Real Alternative Product',
+            'price' => 0,
+            'created_at' => now()->subDays(10),
+        ]);
+
+        $arUrl = route('frontend.products.show', ['locale' => 'ar', 'slug' => $alternative->slug_ar]);
+        $enUrl = route('frontend.products.show', ['locale' => 'en', 'slug' => $alternative->slug_en]);
+
+        $arResponse = $this->get('/ar/about')->assertOk();
+        $arResponse->assertSee($arUrl, false)
+            ->assertSee('منتج بديل حقيقي')
+            ->assertDontSee('منتج الرئيسية المميز')
+            ->assertDontSee('أحدث منتج الرئيسية')
+            ->assertDontSee('0.00')
+            ->assertSee(asset('images/placeholder-fabric.webp'), false);
+
+        $enResponse = $this->get('/en/about')->assertOk();
+        $enResponse->assertSee($enUrl, false)
+            ->assertSee('Real Alternative Product')
+            ->assertDontSee('Featured Home Product')
+            ->assertDontSee('Latest Home Product');
     }
 
     public function test_can_upload_and_manage_sultan_portrait_via_livewire(): void

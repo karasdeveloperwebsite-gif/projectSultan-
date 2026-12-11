@@ -97,6 +97,42 @@ export function initHomepageMotion() {
         );
         cleanupCallbacks.push(stop);
     });
+
+    // About page statistics: animate only the configured number, once when visible.
+    document.querySelectorAll('[data-motion-counter]').forEach((el) => {
+        if (el.dataset.motionCountDone) return;
+
+        const stop = inView(
+            el,
+            () => {
+                if (el.dataset.motionCountDone) return;
+                el.dataset.motionCountDone = '1';
+
+                const target = Number(el.dataset.counterTarget);
+                const suffix = el.dataset.counterSuffix || '';
+                const decimals = Number(el.dataset.counterDecimals || 0);
+                if (!Number.isFinite(target)) return;
+
+                const formatter = new Intl.NumberFormat(document.documentElement.lang || 'en', {
+                    minimumFractionDigits: decimals,
+                    maximumFractionDigits: decimals,
+                });
+                el.textContent = `0${suffix}`;
+
+                const controls = animate(0, target, {
+                    duration: 1.35,
+                    easing: EASING,
+                    onUpdate: (value) => {
+                        el.textContent = `${formatter.format(Number(value.toFixed(decimals)))}${suffix}`;
+                    },
+                });
+                cleanupCallbacks.push(() => controls.stop());
+            },
+            { amount: 0.65 }
+        );
+
+        cleanupCallbacks.push(stop);
+    });
 }
 
 if (typeof window !== 'undefined' && !listenersBound) {

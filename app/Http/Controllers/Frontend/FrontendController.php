@@ -9,6 +9,7 @@ use App\Models\CustomerReview;
 use App\Models\GalleryItem;
 use App\Models\HomeSection;
 use App\Models\Page;
+use App\Models\PageSection;
 use App\Models\Product;
 use App\Models\Slider;
 use App\Services\HomeSectionService;
@@ -51,11 +52,39 @@ class FrontendController extends Controller
     {
         $page = Page::published()
             ->where('system_key', Page::SYSTEM_ABOUT)
-            ->with(['activeSections', 'slider.media'])
+            ->with(['activeSections.media', 'activeSections.primaryImage', 'slider.media', 'slider.primaryImage'])
             ->first();
+
+        $featuredSection = $page?->activeSections
+            ->firstWhere('type', PageSection::TYPE_FEATURED_PRODUCTS);
+        $sectionConfig = $featuredSection?->configuration ?? [];
+        $productLimit = max(1, min(24, (int) ($sectionConfig['limit'] ?? 8)));
+        $homeProductLimit = 8;
+        $homeProductIds = Product::published()->featured()->ordered()->take($homeProductLimit)->pluck('id')
+            ->merge(Product::published()->latest()->take($homeProductLimit)->pluck('id'))
+            ->unique()
+            ->values();
+
+        $aboutProductQuery = Product::published()
+            ->with(['category', 'media', 'primaryImage'])
+            ->ordered();
+        if (! empty($sectionConfig['category_id'])) {
+            $aboutProductQuery->where('category_id', (int) $sectionConfig['category_id']);
+        }
+
+        $aboutProducts = (clone $aboutProductQuery)
+            ->whereNotIn('id', $homeProductIds)
+            ->take($productLimit)
+            ->get();
+
+        // When the catalog has no alternatives in this category, show its real products rather than an empty block.
+        if ($aboutProducts->isEmpty()) {
+            $aboutProducts = $aboutProductQuery->take($productLimit)->get();
+        }
 
         return view('frontend.about', [
             'page' => $page,
+            'aboutProducts' => $aboutProducts,
         ]);
     }
 
@@ -82,37 +111,42 @@ class FrontendController extends Controller
     {
         // Resolve published product by Arabic or English slug
         $product = Product::published()
-            ->with(['category', 'media', 'collections', 'features'])
+            ->with(['category', 'media', 'primaryImage', 'collections', 'features', 'colors'])
             ->where(function ($q) use ($slug) {
                 $q->where('slug_ar', $slug)
                   ->orWhere('slug_en', $slug);
             })
             ->firstOrFail();
 
-        // 4 related fabrics from the same category
-        $relatedProducts = Product::published()
-            ->where('id', '!=', $product->id)
-            ->where(function ($q) use ($product) {
-                if ($product->category_id) {
-                    $q->where('category_id', $product->category_id);
-                }
-            })
-            ->with(['category', 'media'])
-            ->ordered()
-            ->take(4)
-            ->get();
-
-        // Pad with other featured fabrics if needed
-        if ($relatedProducts->count() < 4) {
-            $excludeIds = $relatedProducts->pluck('id')->push($product->id)->all();
-            $additional = Product::published()
-                ->whereNotIn('id', $excludeIds)
-                ->with(['category', 'media'])
+        // Prefer actual products from this category, then products in one of
+        // the same published collections. Never pad the section with unrelated items.
+        $relatedProducts = $product->category_id
+            ? Product::published()
+                ->where('id', '!=', $product->id)
+                ->where('category_id', $product->category_id)
+                ->with(['category', 'media', 'primaryImage'])
                 ->ordered()
-                ->take(4 - $relatedProducts->count())
-                ->get();
+                ->take(4)
+                ->get()
+            : collect();
 
-            $relatedProducts = $relatedProducts->concat($additional);
+        if ($relatedProducts->count() < 4) {
+            $collectionIds = $product->collections
+                ->where('status', 'published')
+                ->pluck('id');
+            $excludeIds = $relatedProducts->pluck('id')->push($product->id)->all();
+
+            if ($collectionIds->isNotEmpty()) {
+                $additional = Product::published()
+                    ->whereNotIn('id', $excludeIds)
+                    ->whereHas('collections', fn ($query) => $query->whereIn('collections.id', $collectionIds))
+                    ->with(['category', 'media', 'primaryImage'])
+                    ->ordered()
+                    ->take(4 - $relatedProducts->count())
+                    ->get();
+
+                $relatedProducts = $relatedProducts->concat($additional);
+            }
         }
 
         return view('frontend.products.show', [
@@ -126,12 +160,45 @@ class FrontendController extends Controller
      */
     public function categories(): View
     {
-        $categories = Category::active()
-            ->root()
-            ->withCount(['products' => fn($q) => $q->published()])
-            ->with(['media', 'children' => fn($q) => $q->active()->withCount(['products' => fn($p) => $p->published()])])
+        $allCategories = Category::active()
+            ->withCount(['products' => fn ($query) => $query->published()])
+            ->with(['media', 'primaryImage'])
             ->ordered()
             ->get();
+
+        $byId = $allCategories->keyBy('id');
+        foreach ($allCategories as $category) {
+            $category->setRelation('children', collect());
+        }
+        foreach ($allCategories as $category) {
+            if ($category->parent_id && $byId->has($category->parent_id)) {
+                $byId->get($category->parent_id)->children->push($category);
+            }
+        }
+
+        $aggregateProducts = function (Category $category) use (&$aggregateProducts): int {
+            $count = (int) $category->products_count;
+            foreach ($category->children as $child) {
+                $count += $aggregateProducts($child);
+            }
+            $category->setAttribute('published_products_count_total', $count);
+
+            return $count;
+        };
+
+        $categories = $allCategories->whereNull('parent_id')->values();
+        foreach ($categories as $category) {
+            $aggregateProducts($category);
+            $visualCategory = $category;
+            if ($visualCategory->media->isEmpty()) {
+                $visualCategory = $category->children->first(function (Category $child) {
+                    return $child->media->isNotEmpty();
+                }) ?? $category->children->first() ?? $category;
+            }
+            $category->setAttribute('showcase_image_url', $visualCategory->media->isNotEmpty()
+                ? $visualCategory->image_url
+                : null);
+        }
 
         return view('frontend.categories', [
             'categories' => $categories,
@@ -147,20 +214,11 @@ class FrontendController extends Controller
             ->where(function ($q) use ($slug) {
                 $q->where('slug_ar', $slug)->orWhere('slug_en', $slug);
             })
-            ->with(['media', 'children'])
+            ->with(['media', 'primaryImage', 'parent', 'children' => fn ($query) => $query->active()->with(['media', 'primaryImage'])->withCount(['products' => fn ($products) => $products->published()])])
             ->firstOrFail();
-
-        $categoryIds = array_merge([$category->id], $category->getAllDescendantIds());
-
-        $products = Product::published()
-            ->whereIn('category_id', $categoryIds)
-            ->with(['category', 'media'])
-            ->ordered()
-            ->paginate(12);
 
         return view('frontend.categories.show', [
             'category' => $category,
-            'products' => $products,
         ]);
     }
 

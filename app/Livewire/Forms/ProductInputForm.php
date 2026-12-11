@@ -28,6 +28,7 @@ class ProductInputForm extends Form
     public bool $is_featured = false;
     public $sort_order = 0;
     public array $collection_ids = [];
+    public array $color_ids = [];
 
     // Dynamic Product Features
     public array $features = [];
@@ -65,6 +66,7 @@ class ProductInputForm extends Form
         $this->is_featured = (bool) $product->is_featured;
         $this->sort_order = (int) $product->sort_order;
         $this->collection_ids = $product->collections->pluck('id')->toArray();
+        $this->color_ids = $product->colors()->pluck('product_colors.id')->map(fn ($id) => (string) $id)->all();
 
         // Load Features
         $this->features = $product->features()->orderBy('sort_order')->get()->map(function ($f) {
@@ -229,6 +231,8 @@ class ProductInputForm extends Form
             'sort_order' => ['integer', 'min:0'],
             'collection_ids' => ['array'],
             'collection_ids.*' => ['exists:collections,id'],
+            'color_ids' => ['array'],
+            'color_ids.*' => ['integer', 'exists:product_colors,id'],
             'image_source' => ['required', 'in:local,external'],
             'image_file' => ['nullable', 'image', 'max:8192'],
             'image_url' => ['nullable', 'url', 'max:500'],
@@ -323,6 +327,7 @@ class ProductInputForm extends Form
             if (!empty($this->collection_ids)) {
                 $product->collections()->sync($this->collection_ids);
             }
+            $product->colors()->sync($this->color_ids);
 
             $this->handleMedia($product);
             $this->syncFeatures($product);
@@ -366,6 +371,7 @@ class ProductInputForm extends Form
             ]);
 
             $this->product->collections()->sync($this->collection_ids);
+            $this->product->colors()->sync($this->color_ids);
 
             $this->handleMedia($this->product);
             $this->syncFeatures($this->product);

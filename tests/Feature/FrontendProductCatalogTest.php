@@ -6,6 +6,7 @@ use App\Livewire\Frontend\ProductCatalog;
 use App\Models\Category;
 use App\Models\Collection;
 use App\Models\Product;
+use App\Models\ProductColor;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -158,7 +159,7 @@ class FrontendProductCatalogTest extends TestCase
     /**
      * Sort by price ascending and descending.
      */
-    public function test_catalog_sorts_by_price(): void
+    public function test_catalog_sorting_uses_recency_featured_and_custom_order_without_price_sorting(): void
     {
         $category = Category::factory()->create(['is_active' => true]);
 
@@ -167,6 +168,8 @@ class FrontendProductCatalogTest extends TestCase
             'name_ar' => 'قماش اقتصادي خفيف',
             'name_en' => 'Economy Textile',
             'price' => 200.00,
+            'sort_order' => 2,
+            'is_featured' => true,
             'status' => 'published',
         ]);
 
@@ -175,24 +178,52 @@ class FrontendProductCatalogTest extends TestCase
             'name_ar' => 'قماش كشمير فائق الفخامة',
             'name_en' => 'Ultra Royal Cashmere',
             'price' => 5000.00,
+            'sort_order' => 1,
             'status' => 'published',
         ]);
 
-        // Ascending sort: cheap should be first, expensive last
         Livewire::test(ProductCatalog::class)
             ->set('sort', 'price_asc')
-            ->assertViewHas('products', function ($products) use ($cheap, $expensive) {
-                return $products->first()->id === $cheap->id
-                    && $products->last()->id === $expensive->id;
-            });
+            ->assertSet('sort', 'newest')
+            ->assertDontSee(__('frontend.sort_price_asc'));
 
-        // Descending sort: expensive should be first, cheap last
         Livewire::test(ProductCatalog::class)
-            ->set('sort', 'price_desc')
-            ->assertViewHas('products', function ($products) use ($cheap, $expensive) {
-                return $products->first()->id === $expensive->id
-                    && $products->last()->id === $cheap->id;
-            });
+            ->set('sort', 'featured')
+            ->assertViewHas('products', fn ($products) => $products->first()->id === $cheap->id);
+
+        Livewire::test(ProductCatalog::class)
+            ->set('sort', 'custom')
+            ->assertViewHas('products', fn ($products) => $products->first()->id === $expensive->id);
+    }
+
+    public function test_color_filters_are_dynamic_combinable_and_only_match_assigned_colors(): void
+    {
+        $category = Category::factory()->create(['is_active' => true]);
+        $black = ProductColor::create(['name_ar' => 'أسود', 'name_en' => 'Black', 'hex' => '#171717', 'is_active' => true]);
+        $red = ProductColor::create(['name_ar' => 'أحمر', 'name_en' => 'Red', 'hex' => '#B3262D', 'is_active' => true]);
+        $inactive = ProductColor::create(['name_ar' => 'لون غير نشط', 'name_en' => 'Inactive Color', 'hex' => '#123456', 'is_active' => false]);
+
+        $blackProduct = Product::factory()->create(['category_id' => $category->id, 'name_ar' => 'قماش أسود مؤكد', 'name_en' => 'Verified Black Fabric']);
+        $redProduct = Product::factory()->create(['category_id' => $category->id, 'name_ar' => 'قماش أحمر مؤكد', 'name_en' => 'Verified Red Fabric']);
+        $unclassified = Product::factory()->create(['category_id' => $category->id, 'name_ar' => 'قماش بلا لون مصنف', 'name_en' => 'Unclassified Fabric']);
+        $blackProduct->colors()->attach($black);
+        $blackProduct->colors()->attach($red);
+        $redProduct->colors()->attach($red);
+        $unclassified->colors()->attach($inactive);
+
+        Livewire::test(ProductCatalog::class)
+            ->set('selectedColors', [(string) $black->id])
+            ->assertSee($blackProduct->name_ar)
+            ->assertDontSee($redProduct->name_ar)
+            ->assertDontSee($unclassified->name_ar)
+            ->assertSee('أسود')
+            ->assertDontSee('Inactive Color');
+
+        Livewire::test(ProductCatalog::class)
+            ->set('selectedColors', [(string) $black->id, (string) $red->id])
+            ->assertSee($blackProduct->name_ar)
+            ->assertSee($redProduct->name_ar)
+            ->assertDontSee($unclassified->name_ar);
     }
 
     /**
@@ -246,7 +277,7 @@ class FrontendProductCatalogTest extends TestCase
     {
         Livewire::test(ProductCatalog::class)
             ->set('search', 'non-existent-fabric-query-xyz')
-            ->assertSee(__('frontend.no_results_found'));
+            ->assertSee(__('frontend.no_products_for_filters'));
     }
 
     /**

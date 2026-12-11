@@ -13,6 +13,10 @@
         loading: false,
         error: false,
         lastFocusedEl: null,
+        items: [],
+        currentIndex: 0,
+        mediaKey: 0,
+        touchStartX: null,
         init() {
             window.addEventListener('open-media-modal', (e) => {
                 if (e && e.detail) {
@@ -25,6 +29,18 @@
         },
         open(detail) {
             this.lastFocusedEl = document.activeElement;
+            this.items = Array.isArray(detail.items) ? detail.items : [];
+            this.currentIndex = Math.max(0, Math.min(Number(detail.index || 0), this.items.length - 1));
+            this.setMedia(this.items.length ? this.items[this.currentIndex] : detail);
+            this.isOpen = true;
+            document.body.classList.add('overflow-hidden');
+
+            this.$nextTick(() => {
+                if (this.$refs.closeBtn) this.$refs.closeBtn.focus();
+                this.startDirectVideo();
+            });
+        },
+        setMedia(detail) {
             this.type = detail.type || 'image';
             this.videoType = detail.videoType || 'direct';
             this.url = detail.url || '';
@@ -35,26 +51,42 @@
             this.sourceUrl = detail.sourceUrl || '';
             this.platformLabel = detail.platformLabel || '';
             this.portrait = Boolean(detail.portrait);
-            this.loading = this.videoType !== 'external';
+            this.loading = this.type === 'image' || this.videoType !== 'external';
             this.error = false;
-            this.isOpen = true;
-            document.body.classList.add('overflow-hidden');
-
             this.$nextTick(() => {
-                if (this.$refs.closeBtn) {
-                    this.$refs.closeBtn.focus();
-                }
-                if (this.type === 'video' && this.videoType === 'direct' && this.$refs.directVideo) {
-                    const video = this.$refs.directVideo;
-                    video.load();
-                    const playPromise = video.play();
-                    if (playPromise !== undefined) {
-                        playPromise.catch(() => {
-                            // Autoplay with sound may be blocked; controls remain ready
-                        });
-                    }
-                }
+                if (this.$refs.directVideo) this.$refs.directVideo.pause();
+                this.mediaKey += 1;
             });
+        },
+        startDirectVideo() {
+            if (this.type !== 'video' || this.videoType !== 'direct' || !this.$refs.directVideo) return;
+            const video = this.$refs.directVideo;
+            video.load();
+            const playPromise = video.play();
+            if (playPromise !== undefined) playPromise.catch(() => {});
+        },
+        showRelative(offset) {
+            if (this.items.length < 2) return;
+            this.currentIndex = (this.currentIndex + offset + this.items.length) % this.items.length;
+            this.setMedia(this.items[this.currentIndex]);
+            this.$nextTick(() => this.startDirectVideo());
+        },
+        handleTouchStart(event) {
+            this.touchStartX = event.changedTouches?.[0]?.clientX ?? null;
+        },
+        handleTouchEnd(event) {
+            if (this.type !== 'image' || this.touchStartX === null) return;
+            const difference = event.changedTouches?.[0]?.clientX - this.touchStartX;
+            if (Math.abs(difference) > 55) this.showRelative(difference < 0 ? 1 : -1);
+            this.touchStartX = null;
+        },
+        async toggleFullscreen() {
+            const stage = this.$refs.stage;
+            if (!stage) return;
+            try {
+                if (document.fullscreenElement) await document.exitFullscreen();
+                else await stage.requestFullscreen();
+            } catch (_) {}
         },
         close() {
             this.isOpen = false;
@@ -65,6 +97,8 @@
             this.url = '';
             this.embedUrl = '';
             this.sourceUrl = '';
+            this.items = [];
+            this.type = 'image';
             this.loading = false;
             this.error = false;
             document.body.classList.remove('overflow-hidden');
@@ -75,6 +109,8 @@
      }"
      x-on:open-media-modal.window="open($event.detail)"
      x-on:keydown.escape.window="if (isOpen) close()"
+     x-on:keydown.left.window="if (isOpen) showRelative(-1)"
+     x-on:keydown.right.window="if (isOpen) showRelative(1)"
      x-show="isOpen"
      x-transition:enter="transition ease-out duration-250"
      x-transition:enter-start="opacity-0"
@@ -103,7 +139,7 @@
         </button>
 
         {{-- Main Viewing Stage --}}
-        <div class="relative w-full bg-black flex items-center justify-center overflow-hidden"
+        <div x-ref="stage" x-on:touchstart.passive="handleTouchStart($event)" x-on:touchend.passive="handleTouchEnd($event)" class="relative w-full bg-black flex items-center justify-center overflow-hidden"
              :class="portrait ? 'aspect-[9/16] max-h-[75vh]' : 'min-h-[280px] sm:min-h-[420px] max-h-[74vh]'">
 
             {{-- Loading Spinner --}}
@@ -112,7 +148,7 @@
             </div>
 
             {{-- 1. Direct Video Source (HTML5) --}}
-            <template x-if="type === 'video' && videoType === 'direct' && url">
+            <template x-if="type === 'video' && videoType === 'direct' && url" :key="mediaKey">
                 <video x-ref="directVideo"
                        controls
                        playsinline
@@ -127,9 +163,10 @@
             </template>
 
             {{-- 2. Embed Video Source (YouTube / Vimeo) --}}
-            <template x-if="type === 'video' && (videoType === 'youtube' || videoType === 'vimeo') && embedUrl">
+            <template x-if="type === 'video' && (videoType === 'youtube' || videoType === 'vimeo') && embedUrl" :key="mediaKey">
                 <div class="w-full aspect-video max-h-[74vh]">
                     <iframe :src="embedUrl"
+                            :title="title"
                             class="w-full h-full border-0"
                             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                             allowfullscreen
@@ -140,7 +177,7 @@
             </template>
 
             {{-- 3. External Social Video Fallback (e.g., Facebook / TikTok / Instagram links) --}}
-            <template x-if="type === 'video' && videoType === 'external' && url">
+            <template x-if="type === 'video' && videoType === 'external' && url" :key="mediaKey">
                 <div class="w-full py-16 px-6 flex flex-col items-center justify-center text-center bg-[#2B231D] text-white space-y-4">
                     <div class="w-14 h-14 rounded-full bg-[#A85F3D]/20 text-[#C5A46D] flex items-center justify-center">
                         <x-ui.icon name="external-link" class="w-6 h-6" />
@@ -165,7 +202,7 @@
             </template>
 
             {{-- 4. High-Resolution Image / Screenshot Viewer --}}
-            <template x-if="type === 'image' && url">
+            <template x-if="type === 'image' && url" :key="mediaKey">
                 <img :src="url"
                      :alt="title"
                      class="max-w-full max-h-[74vh] object-contain"
@@ -173,10 +210,24 @@
                      x-on:error="error = true; loading = false">
             </template>
 
+            <template x-if="items.length > 1">
+                <div>
+                    <button type="button" x-on:click.stop="showRelative(-1)" aria-label="{{ current_locale() === 'ar' ? 'الوسيط السابق' : 'Previous media' }}" class="absolute start-3 top-1/2 z-30 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-black/65 text-white transition hover:bg-[#A85F3D] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+                        <x-ui.icon name="chevron-left" class="h-5 w-5 rtl:rotate-180" aria-hidden="true" />
+                    </button>
+                    <button type="button" x-on:click.stop="showRelative(1)" aria-label="{{ current_locale() === 'ar' ? 'الوسيط التالي' : 'Next media' }}" class="absolute end-3 top-1/2 z-30 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-black/65 text-white transition hover:bg-[#A85F3D] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+                        <x-ui.icon name="chevron-right" class="h-5 w-5 rtl:rotate-180" aria-hidden="true" />
+                    </button>
+                </div>
+            </template>
+            <button x-show="type === 'image'" type="button" x-on:click.stop="toggleFullscreen()" aria-label="{{ current_locale() === 'ar' ? 'عرض الصورة بملء الشاشة' : 'View image fullscreen' }}" class="absolute bottom-3 end-3 z-30 grid h-11 w-11 place-items-center rounded-full bg-black/65 text-white transition hover:bg-[#A85F3D] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+                <x-ui.icon name="maximize" class="h-5 w-5" aria-hidden="true" />
+            </button>
+
             {{-- Graceful Error Fallback --}}
             <div x-show="error" class="absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-[#2B231D]/95 text-white z-20">
                 <x-ui.icon name="alert-triangle" class="w-10 h-10 text-[#C5A46D] mb-3" />
-                <h4 class="text-base font-bold mb-1">{{ __('frontend.video_playback_error') }}</h4>
+                <h4 class="text-base font-bold mb-1">{{ __('frontend.media_load_error') }}</h4>
                 <p class="text-xs text-[#E9DDCC]/70 max-w-sm mb-4 truncate" x-text="url"></p>
                 <div class="flex items-center gap-3">
                     <template x-if="url">

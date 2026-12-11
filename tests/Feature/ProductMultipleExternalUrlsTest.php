@@ -153,7 +153,7 @@ class ProductMultipleExternalUrlsTest extends TestCase
             ->assertHasErrors(['form.new_external_urls.1']);
     }
 
-    public function test_about_page_renders_slider_before_breadcrumb_in_both_locales(): void
+    public function test_about_story_hero_renders_without_a_breadcrumb_in_both_locales(): void
     {
         Slider::factory()->create([
             'page_key' => Slider::PAGE_ABOUT,
@@ -165,10 +165,12 @@ class ProductMultipleExternalUrlsTest extends TestCase
 
         $ar = $this->get('/ar/about');
         $ar->assertStatus(200);
-        $ar->assertSeeInOrder(['سلايدر من نحن', 'aria-label="Breadcrumb"'], false);
+        $ar->assertSeeInOrder(['سلايدر من نحن', 'وراء كل قطعة.. حكاية'], false);
+        $ar->assertDontSee('aria-label="Breadcrumb"', false);
 
         $en = $this->get('/en/about');
         $en->assertStatus(200);
-        $en->assertSeeInOrder(['About Hero Slide', 'aria-label="Breadcrumb"'], false);
+        $en->assertSeeInOrder(['About Hero Slide', 'Behind Every Piece, There Is a Story.'], false);
+        $en->assertDontSee('aria-label="Breadcrumb"', false);
     }
 }

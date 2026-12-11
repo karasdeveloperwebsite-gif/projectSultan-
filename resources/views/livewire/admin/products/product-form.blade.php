@@ -120,6 +120,31 @@
             </div>
         </div>
 
+        <!-- Verified product colors -->
+        <div class="admin-card space-y-4 p-6">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-brand-sand/60 pb-3">
+                <div>
+                    <h2 class="text-sm font-bold text-brand-charcoal">{{ __('admin.product_colors') }}</h2>
+                    <p class="mt-1 text-xs text-brand-charcoal/70">{{ __('admin.product_colors_help') }}</p>
+                </div>
+                <a href="{{ route('admin.product-colors') }}" class="text-xs font-bold text-brand-copper hover:underline">{{ __('admin.manage_product_colors') }}</a>
+            </div>
+            @if($colors->isNotEmpty())
+                <div class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+                    @foreach($colors as $color)
+                        <label wire:key="product-color-{{ $color->id }}" class="flex min-h-12 cursor-pointer items-center gap-2 rounded-xl border border-brand-sand bg-brand-ivory/50 p-2.5 transition hover:border-brand-copper has-[:checked]:border-brand-copper has-[:checked]:bg-brand-copper/5">
+                            <input type="checkbox" wire:model="form.color_ids" value="{{ $color->id }}" class="rounded border-brand-sand text-brand-copper focus:ring-brand-copper">
+                            <span class="h-6 w-6 shrink-0 rounded-full border border-black/10" style="background-color: {{ $color->hex }}"></span>
+                            <span class="min-w-0 truncate text-xs font-semibold text-brand-charcoal">{{ $color->name }}</span>
+                        </label>
+                    @endforeach
+                </div>
+            @else
+                <p class="rounded-xl border border-dashed border-brand-sand p-4 text-sm text-brand-charcoal/70">{{ __('admin.no_product_colors') }}</p>
+            @endif
+            @error('form.color_ids.*') <span class="block text-xs text-rose-600">{{ $message }}</span> @enderror
+        </div>
+
         <!-- Section 3: Pricing & SKU -->
         <div class="admin-card p-6 space-y-4">
             <h2 class="text-sm font-bold text-brand-charcoal border-b border-brand-sand/60 pb-2">{{ __('admin.pricing_and_sku') }}</h2>

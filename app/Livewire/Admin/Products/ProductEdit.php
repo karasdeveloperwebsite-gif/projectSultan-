@@ -6,6 +6,7 @@ use App\Livewire\Forms\ProductInputForm;
 use App\Models\Category;
 use App\Models\Collection;
 use App\Models\Product;
+use App\Models\ProductColor;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -96,6 +97,9 @@ class ProductEdit extends Component
             'isEditing' => true,
             'categories' => $categories,
             'collections' => $collections,
+            'colors' => ProductColor::query()->where(function ($query) {
+                $query->where('is_active', true)->orWhereHas('products', fn ($products) => $products->whereKey($this->product->id));
+            })->ordered()->get(),
             'product' => $this->product,
             'heading' => __('admin.edit_product'),
         ]);

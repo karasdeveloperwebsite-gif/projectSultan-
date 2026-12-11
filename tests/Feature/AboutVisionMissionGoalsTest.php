@@ -72,6 +72,7 @@ class AboutVisionMissionGoalsTest extends TestCase
             ->set('sectionConfig.goals.0.title_en', 'Strategic Goal')
             ->set('sectionConfig.goals.0.desc_ar', 'وصف الهدف')
             ->set('sectionConfig.goals.0.desc_en', 'Goal description')
+            ->set('sectionConfig.goals.0.image_url', 'https://example.test/goal-image.jpg')
             ->set('sectionConfig.goals.0.is_active', true)
             ->call('saveSection')
             ->assertHasNoErrors();
@@ -83,6 +84,9 @@ class AboutVisionMissionGoalsTest extends TestCase
         $arResponse->assertSee('رسالتنا السامية');
         $arResponse->assertSee('قيمة أولى');
         $arResponse->assertSee('هدف استراتيجي');
+        $arResponse->assertSee('grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3', false);
+        $arResponse->assertSee('object-contain', false);
+        $arResponse->assertSee('https://example.test/goal-image.jpg');
         $arResponse->assertDontSee('قيمة معطلة');
 
         $enResponse = $this->get('/en/about');
@@ -92,6 +96,7 @@ class AboutVisionMissionGoalsTest extends TestCase
         $enResponse->assertSee('Our Noble Mission');
         $enResponse->assertSee('First Value');
         $enResponse->assertSee('Strategic Goal');
+        $enResponse->assertSee('https://example.test/goal-image.jpg');
         $enResponse->assertDontSee('Disabled Value');
     }
 

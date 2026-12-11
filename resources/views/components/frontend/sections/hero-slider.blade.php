@@ -180,6 +180,11 @@
                     $descriptionText = $slider->description;
                     $hasContent = !empty($slider->title) || !empty($descriptionText) || !empty($slider->button_text);
                     $isAlt = $index % 2 === 1;
+                    $sliderImageUrl = $slider->image_url;
+                    if (request()->routeIs('frontend.about') && $slider->primaryImage?->source === 'local' && $slider->primaryImage?->path) {
+                        $diskUrl = \Illuminate\Support\Facades\Storage::disk($slider->primaryImage->disk ?: 'public')->url($slider->primaryImage->path);
+                        $sliderImageUrl = parse_url($diskUrl, PHP_URL_PATH) ?: $diskUrl;
+                    }
                 @endphp
 
                 <div x-show="activeSlide === {{ $index }}"
@@ -202,8 +207,8 @@
                     @endphp
                     <div class="absolute inset-0 w-full h-full overflow-hidden pointer-events-none select-none"
                          @if($index === 0) data-motion="hero-image" @endif>
-                        @if($slider->image_url)
-                            <img src="{{ $slider->image_url }}"
+                        @if($sliderImageUrl)
+                            <img src="{{ $sliderImageUrl }}"
                                  alt="{{ $slider->title ?? $siteName }}"
                                  style="object-position: {{ $objectPos }};"
                                  class="sultan-hero-img w-full h-full object-cover select-none"

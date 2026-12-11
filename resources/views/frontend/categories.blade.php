@@ -1,120 +1,71 @@
 <x-frontend-layout>
-    <x-slot:title>
-        {{ __('frontend.categories') }}
-    </x-slot:title>
+    <x-slot:title>{{ __('frontend.our_collections') }}</x-slot:title>
 
-    {{-- Dynamic Page Sliders --}}
     <livewire:frontend.dynamic-slider :page-key="\App\Models\Slider::PAGE_CATEGORIES" variant="page" />
 
-    {{-- Hero Header --}}
-    <section class="py-12 sm:py-16 bg-gradient-to-b from-[#F5EEE4] to-[#FAF7F1] border-b border-[#E9DDCC]">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-            <nav class="flex items-center justify-center gap-2 text-xs text-[#3B3029]/60 mb-6">
-                <a href="{{ route('frontend.home') }}" class="hover:text-[#A85F3D] transition">{{ __('frontend.home') }}</a>
-                <span>/</span>
-                <span class="text-[#A85F3D] font-bold">{{ __('frontend.categories') }}</span>
-            </nav>
+    <main class="bg-[#FAF7F1] text-[#3B3029]">
+        <section class="relative overflow-hidden border-b border-[#E9DDCC]">
+            <div class="pointer-events-none absolute inset-y-0 end-0 w-1/3 bg-gradient-to-l from-[#F0E4D5] to-transparent opacity-70"></div>
+            <div class="relative mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
+                <nav class="mb-8 flex items-center gap-2 text-xs text-[#625349]" aria-label="{{ __('frontend.breadcrumb') }}">
+                    <a href="{{ route('frontend.home') }}" class="transition hover:text-[#A85F3D]">{{ __('frontend.home') }}</a>
+                    <span aria-hidden="true">/</span>
+                    <span class="font-semibold text-[#A85F3D]">{{ __('frontend.our_collections') }}</span>
+                </nav>
+                <div class="max-w-3xl">
+                    <span class="mb-3 inline-flex items-center gap-2 text-xs font-bold tracking-[.18em] text-[#A85F3D]">
+                        <span class="h-px w-8 bg-[#C5A46D]"></span>{{ __('frontend.our_collections') }}
+                    </span>
+                    <h1 class="text-3xl font-black leading-tight tracking-tight sm:text-4xl lg:text-5xl">{{ __('frontend.discover_sultan_collections') }}</h1>
+                    <p class="mt-4 max-w-2xl text-sm leading-7 text-[#625349] sm:text-base">{{ __('frontend.discover_sultan_collections_description') }}</p>
+                </div>
+            </div>
+        </section>
 
-            <span class="text-xs font-bold uppercase tracking-widest text-[#A85F3D] mb-2 block">
-                {{ __('frontend.categories_eyebrow') }}
-            </span>
-            <h1 class="text-3xl sm:text-4xl lg:text-5xl font-black text-[#3B3029] tracking-tight mb-4">
-                {{ __('frontend.categories_browse_title') }}
-            </h1>
-            <p class="text-sm sm:text-base text-[#3B3029]/75 max-w-2xl mx-auto leading-relaxed">
-                {{ __('frontend.categories_browse_subtitle') }}
-            </p>
-        </div>
-    </section>
-
-    {{-- Categories Grid --}}
-    <section class="py-12 sm:py-16 bg-[#FAF7F1]">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            @if($categories->isNotEmpty())
-                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                    @foreach($categories as $category)
-                        @php
-                            $catSlug = localized_slug($category);
-                            $catUrl = route('frontend.categories.show', ['slug' => $catSlug]);
-                            $imageUrl = $category->image_url;
-                        @endphp
-                        <article class="group bg-white rounded-3xl border border-[#E9DDCC] overflow-hidden shadow-2xs hover:shadow-lg hover:border-[#A85F3D]/50 transition-all duration-300 flex flex-col h-full">
-                            {{-- Image Cover --}}
-                            <div class="relative aspect-[16/10] bg-[#F5EEE4] overflow-hidden">
-                                <a href="{{ $catUrl }}" class="block w-full h-full focus:outline-none">
-                                    @if(!empty($imageUrl))
-                                        <img src="{{ $imageUrl }}"
-                                             alt="{{ $category->name }}"
-                                             loading="lazy"
-                                             class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
-                                    @else
-                                        <div class="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-[#F5EEE4] to-[#E9DDCC]/60 p-6 text-center">
-                                            <span class="w-14 h-14 rounded-full bg-[#A85F3D]/10 text-[#A85F3D] flex items-center justify-center font-bold text-2xl mb-2">
-                                                س
-                                            </span>
-                                            <span class="text-xs text-[#3B3029]/60 font-semibold">{{ $category->name }}</span>
-                                        </div>
-                                    @endif
-                                </a>
-
-                                {{-- Products Count Pill --}}
-                                <div class="absolute top-4 end-4">
-                                    <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-[#3B3029]/80 backdrop-blur-xs text-[#FAF7F1] border border-white/20 shadow-xs">
-                                        {{ __('frontend.fabrics_count', ['count' => $category->products_count ?? 0]) }}
-                                    </span>
-                                </div>
-                            </div>
-
-                            {{-- Content Body --}}
-                            <div class="p-6 sm:p-7 flex flex-col flex-1 justify-between gap-5">
-                                <div>
-                                    <h3 class="text-xl font-bold text-[#3B3029] group-hover:text-[#A85F3D] transition mb-2">
-                                        <a href="{{ $catUrl }}" class="focus:outline-none">
-                                            {{ $category->name }}
-                                        </a>
-                                    </h3>
+        <section class="py-10 sm:py-14 lg:py-16">
+            <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+                @if($categories->isNotEmpty())
+                    <div class="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-12 lg:gap-6">
+                        @foreach($categories as $index => $category)
+                            @php
+                                $categoryUrl = route('frontend.categories.show', ['slug' => localized_slug($category)]);
+                                $isFeature = $index === 0;
+                                $imageUrl = $category->showcase_image_url;
+                            @endphp
+                            <article class="group relative isolate min-h-[350px] overflow-hidden rounded-2xl border border-[#E9DDCC] bg-[#2B231D] shadow-sm transition duration-500 hover:-translate-y-1 hover:shadow-xl {{ $isFeature ? 'md:col-span-2 lg:col-span-7 lg:row-span-2 lg:min-h-[590px]' : 'md:min-h-[300px] lg:col-span-5 lg:min-h-[282px]' }}">
+                                @if($imageUrl)
+                                    <img src="{{ $imageUrl }}" alt="{{ $category->name }}" loading="lazy" class="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-[1.04]">
+                                @else
+                                    <div class="absolute inset-0 bg-gradient-to-br from-[#625349] via-[#3B3029] to-[#242820]"></div>
+                                @endif
+                                <div class="absolute inset-0 bg-gradient-to-t from-[#1D1916]/95 via-[#1D1916]/35 to-[#1D1916]/5"></div>
+                                <div class="absolute inset-x-0 bottom-0 p-5 sm:p-7 {{ $isFeature ? 'lg:p-10' : '' }}">
+                                    <div class="mb-3 flex flex-wrap items-center gap-2 text-[11px] font-semibold text-white/85">
+                                        <span class="rounded-full border border-white/25 bg-black/20 px-3 py-1 backdrop-blur-sm">{{ __('frontend.published_products_count', ['count' => number_format($category->published_products_count_total ?? 0)]) }}</span>
+                                        @if($category->children->isNotEmpty())
+                                            <span class="rounded-full border border-white/25 bg-black/20 px-3 py-1 backdrop-blur-sm">{{ __('frontend.subcategories_count', ['count' => $category->children->count()]) }}</span>
+                                        @endif
+                                    </div>
+                                    <h2 class="text-2xl font-bold text-white sm:text-3xl {{ $isFeature ? 'lg:text-4xl' : '' }}">{{ $category->name }}</h2>
                                     @if($category->description)
-                                        <p class="text-xs sm:text-sm text-[#3B3029]/75 line-clamp-3 leading-relaxed">
-                                            {{ $category->description }}
-                                        </p>
+                                        <p class="mt-2 max-w-xl text-sm leading-6 text-white/80 {{ $isFeature ? 'lg:text-base lg:leading-7' : '' }}">{{ $category->description }}</p>
                                     @endif
-
-                                    {{-- Subcategories if any --}}
-                                    @if($category->children && $category->children->isNotEmpty())
-                                        <div class="mt-4 pt-4 border-t border-[#E9DDCC]/70 flex flex-wrap gap-1.5">
-                                            <span class="text-[11px] font-bold text-[#3B3029]/50 me-1">{{ __('frontend.subcategories') }}:</span>
-                                            @foreach($category->children as $child)
-                                                <a href="{{ route('frontend.categories.show', ['slug' => localized_slug($child)]) }}"
-                                                   class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-[#FAF7F1] text-[#3B3029] hover:bg-[#A85F3D] hover:text-white border border-[#E9DDCC] transition">
-                                                    {{ $child->name }}
-                                                </a>
-                                            @endforeach
-                                        </div>
-                                    @endif
-                                </div>
-
-                                {{-- Action Button --}}
-                                <div>
-                                    <a href="{{ $catUrl }}"
-                                       class="inline-flex items-center gap-2 text-xs font-bold text-[#A85F3D] group-hover:text-[#935133] transition">
-                                        <span>{{ __('frontend.view_category_fabrics') }}</span>
-                                        <svg class="w-4 h-4 rotate-180 rtl:rotate-0 group-hover:translate-x-1 rtl:group-hover:-translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3" />
-                                        </svg>
+                                    <a href="{{ $categoryUrl }}" class="mt-5 inline-flex min-h-11 items-center gap-3 rounded-lg bg-[#FAF7F1] px-4 py-2.5 text-sm font-bold text-[#3B3029] transition hover:bg-[#C5A46D] focus:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#3B3029]">
+                                        {{ __('frontend.discover_category') }}
+                                        <svg class="h-4 w-4 rtl:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M5 12h14m-6-6 6 6-6 6" /></svg>
                                     </a>
                                 </div>
-                            </div>
-                        </article>
-                    @endforeach
-                </div>
-            @else
-                <div class="text-center py-16 bg-white rounded-3xl border border-[#E9DDCC] p-8 max-w-lg mx-auto">
-                    <p class="text-sm text-[#3B3029]/70 mb-4">{{ __('frontend.no_categories_yet') }}</p>
-                    <a href="{{ route('frontend.home') }}" class="inline-flex items-center px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-[#A85F3D] hover:bg-[#935133] transition">
-                        {{ __('frontend.back_to_home') }}
-                    </a>
-                </div>
-            @endif
-        </div>
-    </section>
+                                <span class="pointer-events-none absolute end-5 top-5 h-10 w-10 rounded-full border border-white/25" aria-hidden="true"></span>
+                            </article>
+                        @endforeach
+                    </div>
+                @else
+                    <div class="mx-auto max-w-xl border border-[#E9DDCC] bg-white px-6 py-14 text-center">
+                        <p class="text-sm text-[#625349]">{{ __('frontend.no_categories_yet') }}</p>
+                        <a href="{{ route('frontend.home') }}" class="mt-5 inline-flex min-h-11 items-center rounded-lg bg-[#A85F3D] px-5 text-sm font-bold text-white hover:bg-[#935133]">{{ __('frontend.back_to_home') }}</a>
+                    </div>
+                @endif
+            </div>
+        </section>
+    </main>
 </x-frontend-layout>

@@ -61,6 +61,12 @@ class Product extends Model
             ->orderByPivot('sort_order');
     }
 
+    /** Verified colors assigned by an administrator. */
+    public function colors(): BelongsToMany
+    {
+        return $this->belongsToMany(ProductColor::class, 'product_color_product');
+    }
+
     /**
      * Dynamic product features relationship.
      */

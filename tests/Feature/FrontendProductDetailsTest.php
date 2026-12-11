@@ -3,7 +3,9 @@
 namespace Tests\Feature;
 
 use App\Models\Category;
+use App\Models\Collection;
 use App\Models\Product;
+use App\Models\ProductColor;
 use App\Models\ProductFeature;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -131,6 +133,80 @@ class FrontendProductDetailsTest extends TestCase
         $response->assertStatus(200);
         $response->assertSee('القماش الرئيسي المختار');
         $response->assertSee('قماش ذو صلة مقترح');
+    }
+
+    public function test_related_products_can_come_from_a_shared_collection_without_unrelated_padding(): void
+    {
+        $category = Category::factory()->create(['is_active' => true]);
+        $otherCategory = Category::factory()->create(['is_active' => true]);
+        $product = Product::factory()->create(['category_id' => $category->id, 'slug_ar' => 'collection-main-ar', 'slug_en' => 'collection-main-en']);
+        $related = Product::factory()->create(['category_id' => $otherCategory->id, 'name_ar' => 'منتج من المجموعة نفسها']);
+        $unrelated = Product::factory()->create(['category_id' => $otherCategory->id, 'name_ar' => 'منتج غير مرتبط']);
+        $collection = Collection::factory()->create(['status' => 'published']);
+        $collection->products()->attach($product);
+        $collection->products()->attach($related);
+
+        $response = $this->get('/ar/products/collection-main-ar');
+
+        $response->assertOk()
+            ->assertSee('منتج من المجموعة نفسها')
+            ->assertDontSee('منتج غير مرتبط');
+        $this->assertNotSame($related->id, $unrelated->id);
+    }
+
+    public function test_gallery_and_colors_only_render_verified_product_data(): void
+    {
+        $product = Product::factory()->create([
+            'name_ar' => 'قماش موثق الصور والألوان',
+            'slug_ar' => 'verified-gallery-colors-ar',
+            'slug_en' => 'verified-gallery-colors-en',
+            'status' => 'published',
+        ]);
+        $product->media()->create([
+            'source' => 'external',
+            'external_url' => 'https://media.example.test/verified-fabric.jpg',
+            'alt_text_ar' => 'نسيج القماش الفعلي',
+            'is_primary' => true,
+        ]);
+        $product->media()->create([
+            'source' => 'external',
+            'external_url' => 'https://media.example.test/demo.mp4',
+        ]);
+        $navy = ProductColor::create(['name_ar' => 'كحلي موثق', 'name_en' => 'Verified Navy', 'hex' => '#172B4D', 'is_active' => true]);
+        $unassigned = ProductColor::create(['name_ar' => 'أحمر غير مرتبط', 'name_en' => 'Unassigned Red', 'hex' => '#A83232', 'is_active' => true]);
+        $product->colors()->attach($navy);
+
+        $response = $this->get('/ar/products/verified-gallery-colors-ar');
+
+        $response->assertOk()
+            ->assertSee('https://media.example.test/verified-fabric.jpg')
+            ->assertDontSee('https://media.example.test/demo.mp4')
+            ->assertSee('كحلي موثق')
+            ->assertDontSee('أحمر غير مرتبط');
+    }
+
+    public function test_empty_optional_product_sections_and_unverified_claims_are_hidden(): void
+    {
+        \App\Models\Setting::set('whatsapp_number', null);
+        $product = Product::factory()->create([
+            'name_ar' => 'منتج بلا مواصفات إضافية',
+            'slug_ar' => 'minimal-product-ar',
+            'slug_en' => 'minimal-product-en',
+            'price' => null,
+            'short_description_ar' => null,
+            'description_ar' => null,
+            'status' => 'published',
+        ]);
+
+        $response = $this->get('/ar/products/minimal-product-ar');
+
+        $response->assertOk()
+            ->assertSee('منتج بلا مواصفات إضافية')
+            ->assertDontSee(__('frontend.available_colors'))
+            ->assertDontSee(__('frontend.product_highlights'))
+            ->assertDontSee(__('frontend.in_stock_badge'))
+            ->assertDontSee(__('frontend.fabric_care'))
+            ->assertDontSee('0.00');
     }
 
     /**
